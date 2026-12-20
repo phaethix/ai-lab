@@ -153,7 +153,7 @@ The dock (`#stageDock`) is pinned to the same `sx / sw` and `dockBottom` so the 
 `badge(c,x,y,label,color,align,size)`. Colour helpers: `hexRgb`, `rgba(hex,a)`, `sup(n)`, `sci(x,d)`.
 
 ### Landing page (`index.html`)
-Scrollable, same tokens. Sticky top bar: brand, nav (`AI` · `算法` · `系统设计` in one pill, `其他` apart), GitHub link. Hero is the title only — no usage copy, no stats. The three primary sections are reserved lanes (`#ai`, `#algorithms`, `#systems`). Existing guides sit under `#rest`, grouped by field (数学, 物理). A guide card keeps the thumbnail, kicker, title, one-line description and the open pill. Footer is the source link only. A new guide is a card in the matching lane or field.
+Scrollable, same tokens. Sticky top bar: brand, a pill for `AI` · `算法` · `系统设计`, then direct links `数学` and `物理`, then a `更多` dropdown. The dropdown stays hidden until `.nav-menu` contains a link; extra topics go there, not into new top-level items. No empty placeholder cards. Guides sit in `#math`, `#physics`, or a new field section the dropdown points at. A guide card keeps the thumbnail, kicker, title, one-line description and the open pill. Footer is the source link only.
 
 ---
 

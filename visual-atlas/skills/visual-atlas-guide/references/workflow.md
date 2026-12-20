@@ -197,7 +197,7 @@ node $S/shot.js --url $G --q "scene=2&frame2=muon&beta2=0.9&manual=1&paused=1" -
 
 ## Phase 6 — Publish
 
-1. **Landing card** — add one `.card` in `index.html` under the matching lane (`#ai`, `#algorithms`, `#systems`) or under the matching field inside `#rest`. Do not add usage copy.
+1. **Landing card** — add one `.card` in `index.html` under `#math`, `#physics`, or a new field. Link that field from the top nav. Topics beyond AI, 算法, 系统设计, 数学 and 物理 go in the `更多` menu (`.nav-menu`); the menu stays hidden while it has no links. Do not add empty placeholder cards or usage copy.
 
 ```html
 <a class="card" href="guides/<slug>/">
