@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>四维空间 · 一次看得见的升维</title>
+<meta name="description" content="用动画、投影、切片与双旋转，直观理解四维空间与超立方体。">
+<style>
+  :root{
+    --bg:#05070f;
+    --ink:#f2f5ff;
+    --muted:#98a3c4;
+    --dim:#6f7a9c;
+    --line:rgba(255,255,255,.10);
+    --glass:rgba(9,14,29,.68);
+    --accent:#ffb454;
+    --accent-rgb:255,180,84;
+    --x:#63e6ff;
+    --y:#7c9cff;
+    --z:#b388ff;
+    --w:#ffb454;
+    --mint:#72f1d0;
+    --font-sans:"Bahnschrift","Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+    --font-mono:"Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{
+    position:relative;
+    background:
+      radial-gradient(1200px 820px at 72% 42%, rgba(40,62,140,.30), transparent 64%),
+      radial-gradient(900px 700px at 12% 92%, rgba(255,150,80,.075), transparent 62%),
+      radial-gradient(700px 600px at 96% 88%, rgba(120,86,255,.10), transparent 60%),
+      linear-gradient(155deg,#05070f 0%,#080b19 46%,#05070f 100%);
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  ::selection{background:rgba(255,180,84,.3);color:#fff}
+
+  /* ---------- ambient background ---------- */
+  .bg-aurora{position:fixed;inset:-15%;z-index:0;pointer-events:none;filter:blur(50px);opacity:.95}
+  .bg-aurora::before,.bg-aurora::after{content:"";position:absolute;border-radius:50%}
+  .bg-aurora::before{width:58vw;height:58vw;right:-8vw;top:2vh;background:radial-gradient(circle at 50% 50%,rgba(66,98,226,.22),rgba(66,98,226,0) 65%);animation:driftA 24s ease-in-out infinite alternate}
+  .bg-aurora::after{width:48vw;height:48vw;left:24vw;bottom:-24vh;background:radial-gradient(circle,rgba(255,160,70,.11),rgba(255,160,70,0) 65%);animation:driftB 28s ease-in-out infinite alternate}
+  @keyframes driftA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-4vw,3vh,0) scale(1.08)}}
+  @keyframes driftB{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(4vw,-4vh,0) scale(1.06)}}
+  .bg-grid{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1.2px);
+    background-size:34px 34px;
+    -webkit-mask-image:radial-gradient(ellipse 70% 72% at 68% 48%,#000 0%,rgba(0,0,0,.55) 48%,transparent 82%);
+    mask-image:radial-gradient(ellipse 70% 72% at 68% 48%,#000 0%,rgba(0,0,0,.55) 48%,transparent 82%);
+  }
+  .grain{
+    position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.055;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  }
+  #stage{position:fixed;inset:0;width:100%;height:100%;z-index:1;cursor:grab;touch-action:none;display:block}
+  .dragging #stage{cursor:grabbing}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;height:74px;padding:0 clamp(20px,3vw,44px);
+    display:flex;align-items:center;justify-content:space-between;gap:24px;z-index:30;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:clamp(20px,3vw,44px);right:clamp(20px,3vw,44px);bottom:0;height:1px;
+    background:linear-gradient(90deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 62%,transparent);
+  }
+  .brand{display:flex;align-items:center;gap:11px;min-width:max-content;user-select:none;text-decoration:none;color:inherit}
+  .brand-mark{width:35px;height:35px;color:#e9eeff;flex:none;filter:drop-shadow(0 0 10px rgba(255,180,84,.22))}
+  .brand-text{display:flex;flex-direction:column;line-height:1.1}
+  .brand-text strong{font-size:15px;letter-spacing:.14em;font-weight:700;color:#f2f5ff}
+  .brand-text span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.16em;color:var(--dim);margin-top:4px}
+  .chapter-nav{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;
+    background:rgba(10,15,30,.46);border:1px solid rgba(255,255,255,.065);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  }
+  .chapter-nav button{
+    display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;
+    color:var(--muted);font-size:12.5px;letter-spacing:.04em;white-space:nowrap;
+    transition:color .25s ease,background .25s ease,box-shadow .25s ease;
+  }
+  .chapter-nav button i{font-style:normal;font-family:var(--font-mono);font-size:9.5px;opacity:.58;letter-spacing:.02em}
+  .chapter-nav button:hover{color:var(--ink);background:rgba(255,255,255,.045)}
+  .chapter-nav button.active{
+    color:#f6f8ff;font-weight:700;
+    background:rgba(var(--accent-rgb),.15);
+    box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.38),0 0 22px rgba(var(--accent-rgb),.08);
+  }
+  .chapter-nav button.active i{opacity:1;color:var(--accent)}
+  .top-actions{display:flex;align-items:center;gap:13px;margin-left:auto}
+  .status-pill{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.14em;color:var(--dim);white-space:nowrap}
+  .status-pill i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:blink 2.6s ease-in-out infinite}
+  .paused .status-pill i{animation:none;background:#77809c;box-shadow:none}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+  .icon-btn{
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;
+    color:var(--muted);background:rgba(10,15,30,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    transition:color .25s ease,border-color .25s ease,transform .35s ease,background .25s ease;
+  }
+  .icon-btn:hover{color:var(--ink);border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.06);transform:rotate(-35deg)}
+  .icon-btn svg{width:16px;height:16px;display:block}
+
+  /* ---------- copy ---------- */
+  .copy{
+    position:fixed;left:clamp(24px,4.6vw,84px);top:50%;transform:translateY(-47%);
+    width:min(37vw,570px);z-index:10;pointer-events:none;
+  }
+  .copy-inner{animation:copyIn .62s cubic-bezier(.2,.75,.2,1) both}
+  @keyframes copyIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .eyebrow{
+    display:flex;align-items:center;gap:12px;font-family:var(--font-mono);font-size:10.5px;
+    letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-weight:600;
+  }
+  .eyebrow::before{content:"";width:30px;height:1px;background:currentColor;opacity:.75;flex:none}
+  .title{
+    margin:16px 0 18px;font-size:clamp(24px,2.4vw,36px);line-height:1.15;letter-spacing:-.035em;
+    font-weight:800;color:#f5f7ff;white-space:nowrap;
+  }
+  .title .hl{
+    display:inline-block;padding-bottom:.06em;
+    background:linear-gradient(100deg,#ffffff 0%,var(--accent) 72%,rgba(var(--accent-rgb),.82) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lead{color:#a9b3d2;font-size:clamp(14px,1.08vw,15.8px);line-height:1.9;letter-spacing:.01em;text-wrap:pretty}
+  .lead .key{color:#eef2ff;font-weight:600}
+  .aside{
+    margin-top:20px;padding-left:14px;border-left:1px solid rgba(var(--accent-rgb),.55);
+    color:#7e89ab;font-size:12.5px;line-height:1.75;max-width:36em;
+  }
+  .facts{margin-top:24px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .stat{padding-top:11px;border-top:1px solid rgba(255,255,255,.13)}
+  .stat b{display:block;font-family:var(--font-mono);font-weight:600;font-size:clamp(20px,1.8vw,27px);line-height:1;color:#f3f6ff;letter-spacing:-.03em}
+  .stat span{display:block;margin-top:7px;font-size:11px;color:var(--dim);letter-spacing:.08em;white-space:nowrap}
+  .stat.w b{color:var(--w)}
+  .stat.w span{color:#c99a62}
+
+  /* ledger (scene 0) */
+  .ledger{
+    padding:15px 16px 14px;border:1px solid rgba(255,255,255,.09);border-radius:16px;
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  }
+  .ledger-top{display:flex;align-items:center;gap:12px}
+  .ledger-badge{font-family:var(--font-mono);font-size:22px;font-weight:700;color:var(--accent);min-width:44px;letter-spacing:-.04em;line-height:1}
+  .ledger-title{display:flex;align-items:baseline;gap:9px}
+  .ledger-title b{font-size:15px;font-weight:700;letter-spacing:.02em}
+  .ledger-title span{font-family:var(--font-mono);font-size:9px;letter-spacing:.16em;color:var(--dim)}
+  .ledger-steps{display:flex;gap:6px;margin:13px 0 13px}
+  .ledger-steps span{
+    flex:1;text-align:center;padding:5px 0;border-radius:7px;font-family:var(--font-mono);font-size:10px;
+    color:var(--dim);border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.02);
+    transition:all .3s ease;
+  }
+  .ledger-steps span.active{color:#07101c;background:var(--accent);border-color:var(--accent);font-weight:700;box-shadow:0 0 20px rgba(var(--accent-rgb),.25)}
+  .ledger-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .ledger-stats div{display:flex;flex-direction:column;gap:4px}
+  .ledger-stats b{display:block;font-family:var(--font-mono);font-size:21px;font-weight:600;line-height:1;color:#f3f6ff}
+  .ledger-stats span{font-size:10.5px;color:var(--dim);letter-spacing:.06em}
+  .ledger.bump .ledger-stats b{animation:numPop .4s cubic-bezier(.2,.8,.2,1) both}
+  .nd-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 11px}
+  .nd-stats div{display:flex;flex-direction:column;gap:4px}
+  .nd-stats b{display:block;font-family:var(--font-mono);font-size:18px;font-weight:600;line-height:1;color:#f3f6ff;letter-spacing:-.02em}
+  .nd-stats span{font-size:10px;color:var(--dim);letter-spacing:.04em;white-space:nowrap}
+  .nd-formula{
+    font-family:var(--font-mono);font-size:9.5px;color:var(--dim);line-height:1.65;letter-spacing:.01em;
+    border-top:1px solid rgba(255,255,255,.08);padding-top:9px;
+  }
+  .nd-formula b{color:#c7d0ea;font-weight:600}
+  .nd-formula sup{font-size:.75em}
+  .ledger.bump .nd-stats b{animation:numPop .4s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes numPop{0%{opacity:.2;transform:translateY(6px)}100%{opacity:1;transform:none}}
+
+  /* scene 2 key */
+  .slice-key{
+    display:inline-flex;flex-direction:column;align-items:flex-start;gap:8px;padding:11px 15px;border:1px solid rgba(255,255,255,.09);
+    border-radius:14px;background:rgba(255,255,255,.03);font-size:11px;color:var(--dim);letter-spacing:.04em;
+  }
+  .slice-key-row{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  .slice-key b{font-size:17px;color:var(--accent);font-weight:700;line-height:1}
+  .slice-key i{font-style:normal;color:#4d5878;font-family:var(--font-mono);margin:0 1px}
+
+  /* scene 3 chips */
+  .plane-chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.03);font-size:11.5px;color:var(--muted);
+  }
+  .chip i{width:7px;height:7px;border-radius:50%;flex:none;box-shadow:0 0 10px var(--c)}
+  .chip.xy{--c:var(--x)} .chip.xy i{background:var(--x)}
+  .chip.zw{--c:var(--w)} .chip.zw i{background:linear-gradient(135deg,var(--z),var(--w))}
+
+  /* scene 4 tags */
+  .explore-tags{display:flex;flex-direction:column;gap:9px}
+  .explore-tags span{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);letter-spacing:.02em}
+  .explore-tags i{
+    font-style:normal;font-family:var(--font-mono);font-size:9.5px;color:var(--accent);
+    border:1px solid rgba(var(--accent-rgb),.35);padding:2px 6px;border-radius:6px;letter-spacing:.06em;flex:none;
+  }
+
+  /* ---------- stage dock & HUD ---------- */
+  .stage-dock{position:fixed;left:39%;right:2.6%;bottom:92px;height:0;z-index:20;pointer-events:none}
+  .scene-ui{
+    position:absolute;left:50%;bottom:0;transform:translate(-50%,10px);
+    opacity:0;visibility:hidden;pointer-events:none;white-space:nowrap;
+    transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1),visibility .35s;
+  }
+  .scene-ui.active{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+  .axis-legend,.rot-hud,.explore-hud,.slice-hud,.nd-hud{
+    display:flex;align-items:center;gap:14px;padding:11px 16px;border-radius:16px;
+    background:var(--glass);border:1px solid rgba(255,255,255,.09);
+    box-shadow:0 18px 50px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.055);
+    -webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);
+  }
+  .legend-item{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px}
+  .legend-item i{display:inline-block;width:16px;height:2px;border-radius:2px;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
+  .legend-item b{font-weight:700;color:#eef2ff}
+  .legend-item em{font-style:normal;color:var(--dim);font-family:var(--font-sans);font-size:11px}
+  .legend-sep{width:1px;height:16px;background:rgba(255,255,255,.12);flex:none}
+  .legend-note{font-size:11.5px;color:var(--muted)}
+  .legend-note b{color:var(--w);font-family:var(--font-mono)}
+
+  .rot-hud{gap:16px}
+  .dials{display:flex;align-items:center;gap:14px}
+  .dial{display:flex;align-items:center;gap:8px}
+  .dial-ring{
+    --deg:0;--c:var(--x);position:relative;width:44px;height:44px;border-radius:50%;flex:none;
+    background:conic-gradient(var(--c) calc(var(--deg) * 1deg),rgba(255,255,255,.11) 0);
+    display:grid;place-items:center;
+  }
+  .dial-ring.zw{--c:var(--w)}
+  .dial-ring::before{content:"";position:absolute;inset:3px;border-radius:50%;background:#0a1020;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+  .dial-ring span{position:relative;z-index:1;font-family:var(--font-mono);font-size:9px;color:#eaf0ff;letter-spacing:-.03em}
+  .dial-meta{display:flex;flex-direction:column;gap:3px}
+  .dial-meta b{font-size:11.5px;font-weight:600;letter-spacing:.02em;color:#e9eeff;white-space:nowrap}
+  .dial-sub{font-size:10px;color:var(--dim);white-space:nowrap}
+  .segmented{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.06);gap:2px;flex:none}
+  .segmented button{padding:6px 12px;border-radius:999px;font-size:11.5px;color:var(--muted);transition:color .22s ease,background .22s ease;white-space:nowrap}
+  .segmented button:hover{color:var(--ink)}
+  .segmented button.active{color:#07101c;background:#eef2ff;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+
+  .slice-hud,.nd-hud{gap:10px}
+  .explore-hud{flex-direction:column;align-items:center;gap:8px;padding:10px 16px;white-space:normal;width:max-content;max-width:100%}
+  .hud-row{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;row-gap:6px}
+  .ctrl-group{display:flex;align-items:center;gap:8px}
+  .ctrl-label{font-size:10.5px;color:var(--dim);letter-spacing:.08em;white-space:nowrap}
+  .cell-readout{font-family:var(--font-mono);font-size:10px;letter-spacing:.03em;color:var(--accent);padding-left:0;text-align:center;white-space:nowrap}
+
+  .view-hint{
+    position:fixed;z-index:15;right:clamp(20px,3vw,44px);top:92px;display:flex;align-items:center;gap:8px;
+    font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;color:rgba(160,172,205,.62);text-transform:uppercase;
+    pointer-events:none;transition:opacity .5s ease;
+  }
+  .view-hint svg{width:14px;height:14px;flex:none}
+
+  /* ---------- bottom bar ---------- */
+  .bottombar{
+    position:fixed;left:0;right:0;bottom:0;height:78px;padding:0 clamp(20px,3vw,44px);z-index:30;
+    display:flex;align-items:center;gap:24px;
+    background:linear-gradient(0deg,rgba(5,7,15,.94),rgba(5,7,15,0));
+  }
+  .bottombar::before{
+    content:"";position:absolute;top:0;left:clamp(20px,3vw,44px);right:clamp(20px,3vw,44px);height:1px;
+    background:linear-gradient(90deg,rgba(255,255,255,.085),rgba(255,255,255,.03) 70%,transparent);
+  }
+  .transport{display:flex;align-items:center;gap:12px;min-width:160px}
+  .play-btn{
+    width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);
+    display:grid;place-items:center;transition:background .25s ease,color .25s ease,border-color .25s ease,transform .2s ease;flex:none;
+  }
+  .play-btn:hover{background:var(--accent);color:#07101c;border-color:var(--accent);transform:scale(1.04)}
+  .play-btn svg{width:14px;height:14px;display:block}
+  .play-btn .ico-play{display:none}
+  .paused .play-btn .ico-play{display:block}
+  .paused .play-btn .ico-pause{display:none}
+  .now{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+  .now-index{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:.08em}
+  .now-name{font-size:12.5px;color:var(--ink);font-weight:600;letter-spacing:.04em}
+  .progress{flex:1;display:flex;gap:8px;align-items:center;max-width:720px;margin:0 auto;min-width:0}
+  .seg{position:relative;height:28px;flex:1;padding:0;min-width:16px}
+  .seg::before{content:"";position:absolute;left:0;right:0;top:13px;height:2px;border-radius:2px;background:rgba(255,255,255,.14);transition:background .2s ease}
+  .seg:hover::before{background:rgba(255,255,255,.27)}
+  .seg.active::before{background:rgba(255,255,255,.2)}
+  .seg-fill{position:absolute;left:0;top:13px;height:2px;width:0%;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.6),var(--accent));pointer-events:none}
+  .seg.active .seg-fill{box-shadow:0 0 10px rgba(var(--accent-rgb),.65)}
+  .nav-arrows{display:flex;gap:8px;min-width:160px;justify-content:flex-end}
+  .arrow-btn{
+    width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;
+    color:var(--muted);transition:color .25s ease,border-color .25s ease,background .25s ease;flex:none;
+  }
+  .arrow-btn:hover{color:var(--ink);border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.05)}
+  .arrow-btn svg{width:15px;height:15px;display:block}
+
+  /* ---------- responsive ---------- */
+  @media (min-width:1024px) and (max-height:820px){
+    .copy{top:92px;transform:none}
+    .title{margin:12px 0 13px}
+    .lead{font-size:14.2px;line-height:1.78}
+    .facts{margin-top:17px}
+    .aside{margin-top:13px;font-size:12px;line-height:1.65}
+    .ledger{padding:12px 14px 12px}
+    .ledger-steps{margin:9px 0 9px}
+    .ledger-stats b{font-size:19px}
+  }
+  @media (max-width:1279px){
+    .view-hint{display:none}
+  }
+  @media (max-width:1180px){
+    .status-pill{display:none}
+  }
+  @media (max-width:1023px){
+    .chapter-nav{display:none}
+    .topbar{height:60px;padding:0 18px}
+    .topbar::after{left:18px;right:18px}
+    .brand-mark{width:29px;height:29px}
+    .brand-text strong{font-size:13.5px;letter-spacing:.12em}
+    .brand-text span{display:none}
+    .icon-btn{width:34px;height:34px}
+    .icon-btn svg{width:14px;height:14px}
+    .copy{left:18px;right:18px;width:auto;top:72px;transform:none;max-width:none}
+    .eyebrow{font-size:9.5px;letter-spacing:.16em;gap:9px}
+    .eyebrow::before{width:22px}
+    .title{font-size:clamp(17px,5.9vw,34px);margin:9px 0 9px;line-height:1.15}
+    .lead{font-size:13.1px;line-height:1.68}
+    .aside{display:none}
+    .facts{margin-top:11px}
+    .stats{gap:8px}
+    .stat{padding-top:8px}
+    .stat b{font-size:20px}
+    .stat span{font-size:9.5px;margin-top:5px;letter-spacing:.04em}
+    .ledger{padding:9px 11px 10px;border-radius:14px}
+    .ledger-top{gap:9px}
+    .ledger-badge{font-size:18px;min-width:36px}
+    .ledger-title b{font-size:13.5px}
+    .ledger-title span{font-size:8px}
+    .ledger-steps{margin:7px 0 8px;gap:4px}
+    .ledger-steps span{padding:3px 0;font-size:9px;border-radius:6px}
+    .ledger-stats b{font-size:17px}
+    .ledger-stats span{font-size:9.5px}
+    .slice-key{padding:8px 12px;gap:7px}
+    .slice-key-row{gap:6px}
+    .slice-key b{font-size:15px}
+    .nd-stats{margin:8px 0 8px;gap:4px}
+    .nd-stats b{font-size:15px}
+    .nd-stats span{font-size:9px}
+    .nd-formula{font-size:8.5px;padding-top:7px}
+    .plane-chips,.explore-tags{display:none}
+    .view-hint{display:none}
+    .stage-dock{left:14px;right:14px;bottom:74px}
+    .axis-legend{gap:10px;padding:9px 12px}
+    .legend-note,.legend-sep{display:none}
+    .legend-item{font-size:10px;gap:5px}
+    .legend-item em{font-size:10px}
+    .legend-item i{width:12px}
+    .slice-hud,.nd-hud{padding:8px 10px;gap:8px}
+    .rot-hud{padding:8px 10px;gap:8px;max-width:calc(100vw - 28px)}
+    .dials{gap:9px}
+    .dial{gap:5px}
+    .dial-ring{width:36px;height:36px}
+    .dial-ring::before{inset:2.5px}
+    .dial-ring span{font-size:8.5px}
+    .dial-meta b{font-size:10.5px}
+    .dial-sub{display:none}
+    .segmented button{padding:5px 9px;font-size:10.5px}
+    .explore-hud{
+      padding:8px 10px;gap:6px;width:max-content;max-width:calc(100vw - 28px);
+    }
+    .hud-row{gap:6px 8px}
+    .ctrl-label{display:none}
+    .cell-readout{width:100%;text-align:center;font-size:9.5px}
+    .bottombar{height:66px;padding:0 16px;gap:11px}
+    .bottombar::before{left:16px;right:16px}
+    .transport{min-width:0;gap:8px}
+    .now{display:none}
+    .play-btn{width:36px;height:36px}
+    .progress{gap:5px}
+    .nav-arrows{min-width:0;gap:6px}
+    .arrow-btn{width:34px;height:34px}
+  }
+  @media (max-width:380px){
+    .copy{left:16px;right:16px}
+    .lead{font-size:12.5px;line-height:1.62}
+  }
+  @media (max-width:1023px) and (max-height:700px){
+    .copy{top:64px}
+    .title{margin:7px 0 7px}
+    .lead{font-size:12.2px;line-height:1.58}
+    .ledger{padding:7px 10px 8px}
+    .ledger-steps{display:none}
+    .facts{margin-top:7px}
+    .facts .stats,.facts .slice-key{display:none}
+  }
+  /* short, wide viewports (landscape phones / short desktop windows): compact side-by-side layout */
+  @media (max-height:560px) and (min-width:640px){
+    .topbar{height:52px;padding:0 18px}
+    .topbar::after{left:18px;right:18px}
+    .brand-mark{width:28px;height:28px}
+    .brand-text strong{font-size:13px}
+    .brand-text span{display:none}
+    .icon-btn{width:32px;height:32px}
+    .status-pill{display:none}
+    .copy{left:clamp(18px,3vw,40px);right:auto;top:64px;width:min(38vw,340px);transform:none;max-width:none}
+    .eyebrow{font-size:9.5px;letter-spacing:.14em}
+    .eyebrow::before{width:20px}
+    .title{font-size:clamp(16.5px,2.5vw,23px);margin:7px 0 8px;line-height:1.15}
+    .lead{font-size:12px;line-height:1.6}
+    .facts{display:none !important}
+    .aside{display:none}
+    .view-hint{display:none}
+    .stage-dock{left:37%;right:2.2%;bottom:64px}
+    .bottombar{height:56px;padding:0 18px;gap:14px}
+    .bottombar::before{left:18px;right:18px}
+    .transport{min-width:0}
+    .now{display:none}
+    .play-btn{width:34px;height:34px}
+    .progress{gap:6px}
+    .nav-arrows{min-width:0;gap:6px}
+    .arrow-btn{width:32px;height:32px}
+  }
+</style>
+</head>
+<body>
+<div class="bg-aurora" aria-hidden="true"></div>
+<div class="bg-grid" aria-hidden="true"></div>
+<canvas id="stage" aria-label="四维空间交互动画"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="../../" title="返回 Visual Atlas">
+    <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect x="6" y="6" width="20" height="20" rx="2.5" stroke="currentColor" stroke-width="1.5" opacity=".52"/>
+      <rect x="14" y="14" width="20" height="20" rx="2.5" stroke="currentColor" stroke-width="1.7"/>
+      <path d="M6 6l8 8M26 6l8 8M6 26l8 8M26 26l8 8" stroke="currentColor" stroke-width="1.5" opacity=".85"/>
+      <circle cx="6" cy="6" r="2" fill="#ffb454"/>
+      <circle cx="34" cy="14" r="2" fill="#ffb454"/>
+      <circle cx="14" cy="34" r="2" fill="#ffb454"/>
+      <circle cx="26" cy="26" r="1.8" fill="#eef3ff"/>
+    </svg>
+    <div class="brand-text"><strong>四维空间</strong><span>HYPERSPACE · FIELD GUIDE</span></div>
+  </a>
+
+  <nav class="chapter-nav" id="chapterNav" aria-label="章节导航">
+    <button type="button" data-scene="0"><i>00</i><span>升维</span></button>
+    <button type="button" data-scene="1"><i>01</i><span>超立方体</span></button>
+    <button type="button" data-scene="2"><i>02</i><span>切片</span></button>
+    <button type="button" data-scene="3"><i>03</i><span>双旋转</span></button>
+    <button type="button" data-scene="4"><i>04</i><span>高维</span></button>
+    <button type="button" data-scene="5"><i>05</i><span>探索</span></button>
+  </nav>
+
+  <div class="top-actions">
+    <span class="status-pill"><i></i><span id="statusText">自动播放</span></span>
+    <button type="button" class="icon-btn" id="replayBtn" aria-label="从头重播" title="从头重播（R）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<section class="copy" id="copy">
+  <div class="copy-inner" id="copyInner">
+    <p class="eyebrow"><span id="eyebrowText"></span></p>
+    <h1 class="title" id="title"></h1>
+    <p class="lead" id="lead"></p>
+    <div class="facts" id="facts"></div>
+    <p class="aside" id="aside"></p>
+  </div>
+</section>
+
+<div class="view-hint" id="viewHint" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 6v4"/>
+  </svg>
+  <span>拖动画面 · 旋转视角</span>
+</div>
+
+<div class="stage-dock" id="stageDock">
+  <!-- scene 1: axis legend -->
+  <div class="scene-ui axis-legend" data-scene="1" aria-hidden="true">
+    <span class="legend-item" style="--c:var(--x)"><i></i><b>X</b><em>宽</em></span>
+    <span class="legend-item" style="--c:var(--y)"><i></i><b>Y</b><em>深</em></span>
+    <span class="legend-item" style="--c:var(--z)"><i></i><b>Z</b><em>高</em></span>
+    <span class="legend-item" style="--c:var(--w)"><i></i><b>W</b><em>第四维</em></span>
+    <span class="legend-sep"></span>
+    <span class="legend-note">沿 <b>W</b> 方向的 8 条棱，就是第四维</span>
+  </div>
+
+  <!-- scene 2: slice target HUD -->
+  <div class="scene-ui slice-hud" data-scene="2">
+    <span class="ctrl-label">切片对象</span>
+    <div class="segmented" data-control="slice-mode" role="group" aria-label="切片对象">
+      <button type="button" data-val="ball" class="active">四维球</button>
+      <button type="button" data-val="tess">超立方体</button>
+    </div>
+  </div>
+
+  <!-- scene 3: rotation HUD -->
+  <div class="scene-ui rot-hud" data-scene="3">
+    <div class="dials">
+      <div class="dial">
+        <div class="dial-ring xy" id="ringXY"><span id="degXY">0°</span></div>
+        <div class="dial-meta"><b>XY 平面</b><span class="dial-sub">三维自转</span></div>
+      </div>
+      <div class="dial">
+        <div class="dial-ring zw" id="ringZW"><span id="degZW">0°</span></div>
+        <div class="dial-meta"><b>ZW 平面</b><span class="dial-sub">第四维翻转</span></div>
+      </div>
+    </div>
+    <div class="segmented" data-control="rot-mode" role="group" aria-label="旋转模式">
+      <button type="button" data-val="double" class="active">双旋转</button>
+      <button type="button" data-val="single">仅 XY</button>
+    </div>
+  </div>
+
+  <!-- scene 4: higher dimensions HUD -->
+  <div class="scene-ui nd-hud" data-scene="4">
+    <span class="ctrl-label">选择维度</span>
+    <div class="segmented" data-control="nd-dim" role="group" aria-label="选择维度">
+      <button type="button" data-val="4">4D</button>
+      <button type="button" data-val="5" class="active">5D</button>
+      <button type="button" data-val="6">6D</button>
+      <button type="button" data-val="7">7D</button>
+    </div>
+  </div>
+
+  <!-- scene 5: explorer HUD -->
+  <div class="scene-ui explore-hud" data-scene="5">
+    <div class="hud-row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">投影</span>
+        <div class="segmented" data-control="projection" role="group" aria-label="投影方式">
+          <button type="button" data-val="perspective" class="active">透视</button>
+          <button type="button" data-val="ortho">正交</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">观察</span>
+        <div class="segmented" data-control="view" role="group" aria-label="观察模式">
+          <button type="button" data-val="wire" class="active">线框</button>
+          <button type="button" data-val="cells">逐胞高亮</button>
+          <button type="button" data-val="net">展开图</button>
+        </div>
+      </div>
+    </div>
+    <div class="hud-row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">4D 视角</span>
+        <div class="segmented" data-control="angle" role="group" aria-label="四维视角">
+          <button type="button" data-val="rotate" class="active">旋转</button>
+          <button type="button" data-val="cell">胞腔</button>
+          <button type="button" data-val="vertex">顶点</button>
+          <button type="button" data-val="edge">棱</button>
+          <button type="button" data-val="face">面</button>
+        </div>
+      </div>
+      <span class="cell-readout" id="cellReadout">16 顶点 · 32 棱 · 24 面 · 8 胞</span>
+    </div>
+  </div>
+</div>
+
+<footer class="bottombar">
+  <div class="transport">
+    <button type="button" class="play-btn" id="playBtn" aria-label="暂停动画" title="暂停 / 播放（空格）">
+      <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>
+      <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4c0 .9 1 1.4 1.7.9l10.6-7.2c.6-.4.6-1.4 0-1.8L8.7 3.9C8 3.4 7 3.9 7 4.8z"/></svg>
+    </button>
+    <div class="now"><span class="now-index" id="nowIndex">00</span><span class="now-name" id="nowName">升维</span></div>
+  </div>
+  <div class="progress" id="progress" aria-label="播放进度"></div>
+  <div class="nav-arrows">
+    <button type="button" class="arrow-btn" id="prevBtn" aria-label="上一章" title="上一章（←）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+    </button>
+    <button type="button" class="arrow-btn" id="nextBtn" aria-label="下一章" title="下一章（→）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+    </button>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================
+     helpers
+     ============================================================ */
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mod = (n, m) => ((n % m) + m) % m;
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOutCubic = t => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+
+  const SANS = '"Bahnschrift","Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif';
+  const MONO = '"Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace';
+
+  const hexToRgb = hex => {
+    const h = hex.replace('#', '');
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  };
+  const mixRgb = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${clamp(a, 0, 1).toFixed(3)})`;
+
+  const WHITE = [244, 247, 255];
+  const AXIS = [hexToRgb('#63e6ff'), hexToRgb('#7c9cff'), hexToRgb('#b388ff'), hexToRgb('#ffb454')];
+  const CYAN = AXIS[0], BLUE = AXIS[1], VIOLET = AXIS[2], AMBER = AXIS[3];
+  const MINT = hexToRgb('#72f1d0');
+  const MUTED = [155, 167, 198];
+
+  function drawText(ctx, text, x, y, o = {}) {
+    const { size = 12, weight = 500, mono = false, color = WHITE, alpha = 1, align = 'left', baseline = 'alphabetic', spacing = 0 } = o;
+    ctx.save();
+    ctx.font = `${weight} ${size}px ${mono ? MONO : SANS}`;
+    ctx.fillStyle = rgba(color, alpha);
+    ctx.textAlign = align;
+    ctx.textBaseline = baseline;
+    try { ctx.letterSpacing = spacing ? spacing + 'px' : '0px'; } catch (e) {}
+    ctx.fillText(text, x, y);
+    try { ctx.letterSpacing = '0px'; } catch (e) {}
+    ctx.restore();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* ============================================================
+     scene content
+     ============================================================ */
+  const LEDGER_HTML = `
+    <div class="ledger" id="ledger">
+      <div class="ledger-top">
+        <span class="ledger-badge" id="ledgerDim">0D</span>
+        <div class="ledger-title"><b id="ledgerName">点</b><span id="ledgerEn">POINT</span></div>
+      </div>
+      <div class="ledger-steps" id="ledgerSteps">
+        <span data-dim="0" class="active">0D</span><span data-dim="1">1D</span><span data-dim="2">2D</span><span data-dim="3">3D</span><span data-dim="4">4D</span>
+      </div>
+      <div class="ledger-stats">
+        <div><b id="ledgerV">1</b><span>顶点</span></div>
+        <div><b id="ledgerE">0</b><span>棱</span></div>
+        <div><b id="ledgerF">0</b><span>面</span></div>
+        <div><b id="ledgerC">0</b><span>胞</span></div>
+      </div>
+    </div>`;
+
+  const ND_LEDGER_HTML = `
+    <div class="ledger nd-ledger" id="ndLedger">
+      <div class="ledger-top">
+        <span class="ledger-badge" id="ndDim">5D</span>
+        <div class="ledger-title"><b id="ndName">五维超立方体</b><span id="ndEn">PENTERACT</span></div>
+      </div>
+      <div class="nd-stats">
+        <div><b id="ndV">32</b><span>顶点</span></div>
+        <div><b id="ndE">80</b><span>棱</span></div>
+        <div><b id="ndF">80</b><span>面</span></div>
+        <div><b id="ndC">40</b><span>三维胞</span></div>
+        <div><b id="ndH">10</b><span>四维胞</span></div>
+      </div>
+      <div class="nd-formula"><b>n 维立方体</b>的 k 维面数 = C(n, k) × 2<sup>n−k</sup><br>顶点 = 2<sup>n</sup>　·　每升一维，顶点数翻倍</div>
+    </div>`;
+
+  const SCENES = [
+    {
+      key: 'rise', nav: '升维', eyebrow: '序章 · 升维',
+      title: '四维空间，<span class="hl">多出来的那一步</span>',
+      lead: '点没有长度，线没有宽度，面没有厚度。每当我们把整个图形沿着一个<span class="key">全新的方向</span>再复制一次，就升了一维。现在，让立方体沿着第四个方向再走一步。',
+      facts: LEDGER_HTML,
+      aside: '升维的公式：把低维物体复制一份，沿新方向平移，再连接对应的顶点。',
+      accent: '#ffb454', duration: 15.5, cam: { yaw: -0.66, pitch: -0.30 }
+    },
+    {
+      key: 'tesseract', nav: '超立方体', eyebrow: '01 · 超立方体',
+      title: '把立方体，<span class="hl">再挪一次</span>',
+      lead: '把立方体沿着第四个方向复制一份，再把对应的 8 对顶点连起来。多出的 8 条<span class="key">金色棱</span>，就是第四维留下的痕迹——它叫超立方体，也叫 Tesseract。',
+      facts: `
+        <div class="stats">
+          <div class="stat"><b>16</b><span>顶点</span></div>
+          <div class="stat"><b>32</b><span>棱</span></div>
+          <div class="stat"><b>24</b><span>正方形面</span></div>
+          <div class="stat w"><b>8</b><span>立方体胞</span></div>
+        </div>`,
+      aside: '我们看到的扭曲，不是它本来的样子，而是四维物体落在三维空间里的投影。',
+      accent: '#63e6ff', duration: 15.5, cam: { yaw: -0.62, pitch: -0.28 }
+    },
+    {
+      key: 'slice', nav: '切片', eyebrow: '02 · 切片',
+      title: '四维物体经过时，<span class="hl">我们只看见切片</span>',
+      lead: '想象一个球穿过一张纸：纸上的居民只能看到一个圆，先变大、再变小。四维球穿过我们的三维空间时，我们看见的是球；而超立方体的斜切面，会在正四面体、截角四面体与正八面体之间变化。',
+      facts: `
+        <div class="slice-key">
+          <div class="slice-key-row"><span>2D 看 3D</span><b>圆</b><i>→</i><span>3D 看 4D</span><b>球</b></div>
+          <div class="slice-key-row"><span>平面截立方体</span><b>六边形</b><i>→</i><span>空间截超立方体</span><b>八面体</b></div>
+        </div>`,
+      aside: '同一种「切片」思路：二维看三维，得到圆或多边形；三维看四维，得到球或多面体。',
+      accent: '#72f1d0', duration: 14.4, cam: { yaw: -0.55, pitch: -0.28 }
+    },
+    {
+      key: 'rotate', nav: '双旋转', eyebrow: '03 · 双旋转',
+      title: '同时绕两个平面<span class="hl">旋转，会怎样？</span>',
+      lead: '三维里，旋转只能绕着一根轴。四维里，旋转可以同时在两个互相垂直的平面内发生。只绕 XY 转，它只是普通的自转；一旦加入 ZW 平面，超立方体就开始<span class="key">「里外翻转」</span>。',
+      facts: `
+        <div class="plane-chips">
+          <span class="chip xy"><i></i>XY 平面 · 三维自转</span>
+          <span class="chip zw"><i></i>ZW 平面 · 第四维翻转</span>
+        </div>`,
+      aside: '这不是撕裂，也不是变形——只是第四维的方向参与了旋转。',
+      accent: '#b388ff', duration: 15.5, cam: { yaw: -0.58, pitch: -0.26 }
+    },
+    {
+      key: 'higher', nav: '高维', eyebrow: '04 · 更高维',
+      title: '再升一维：<span class="hl">5D、6D、7D</span>',
+      lead: '同样的规则可以一直重复：把超立方体沿第五个方向再复制一次，就得到 5D 超立方体；继续复制，还会得到 6D、7D……每升一维，顶点数翻倍，棱、面、胞也按组合规律增长。',
+      facts: ND_LEDGER_HTML,
+      aside: '维度越高，影子越复杂；但生成它的规则始终只有一条：复制、平移、连接。',
+      accent: '#ff7eb6', duration: 18.5, cam: { yaw: -0.62, pitch: -0.28 }
+    },
+    {
+      key: 'explore', nav: '探索', eyebrow: '05 · 自由探索',
+      title: '你看见的，<span class="hl">只是四维的影子</span>',
+      lead: '就像立方体的影子是平面上的多边形，超立方体的影子是三维空间里一副会变形的线框。拖动旋转视角，切换投影、观察模式与 4D 视角——甚至把它展开成 8 个立方体，换个角度认识第四维。',
+      facts: `
+        <div class="explore-tags">
+          <span><i>01</i>拖动画面 · 旋转三维视角</span>
+          <span><i>02</i>投影 · 透视 / 正交</span>
+          <span><i>03</i>观察 · 线框 / 逐胞高亮 / 展开图</span>
+          <span><i>04</i>4D 视角 · 旋转 / 胞腔 / 顶点 / 棱 / 面</span>
+        </div>`,
+      aside: '四维并不神秘——它只是多了一个需要用心去「看」的方向。',
+      accent: '#ffb454', duration: 24, cam: { yaw: -0.62, pitch: -0.28 }
+    }
+  ];
+  SCENES.forEach(s => { s.accentRgb = hexToRgb(s.accent); s.accentStr = s.accentRgb.join(','); });
+
+  const SHAPE_INFO = [
+    { dim: '0D', name: '点', en: 'POINT', v: 1, e: 0, f: 0, c: 0 },
+    { dim: '1D', name: '线段', en: 'SEGMENT', v: 2, e: 1, f: 0, c: 0 },
+    { dim: '2D', name: '正方形', en: 'SQUARE', v: 4, e: 4, f: 1, c: 0 },
+    { dim: '3D', name: '立方体', en: 'CUBE', v: 8, e: 12, f: 6, c: 1 },
+    { dim: '4D', name: '超立方体', en: 'TESSERACT', v: 16, e: 32, f: 24, c: 8 }
+  ];
+
+  const ND_COLORS = [AXIS[0], AXIS[1], AXIS[2], AXIS[3], hexToRgb('#ff7eb6'), hexToRgb('#72f1d0'), hexToRgb('#d4f56a')];
+  const ROSE = ND_COLORS[4], LIME = ND_COLORS[6];
+  const ND_INFO = {
+    4: { dim: '4D', name: '超立方体', en: 'TESSERACT', counts: [16, 32, 24, 8, 1] },
+    5: { dim: '5D', name: '五维超立方体', en: 'PENTERACT', counts: [32, 80, 80, 40, 10] },
+    6: { dim: '6D', name: '六维超立方体', en: 'HEXERACT', counts: [64, 192, 240, 160, 60] },
+    7: { dim: '7D', name: '七维超立方体', en: 'HEPTERACT', counts: [128, 448, 672, 560, 280] }
+  };
+
+  /* ============================================================
+     DOM refs
+     ============================================================ */
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const copyEl = document.getElementById('copy');
+  const copyInner = document.getElementById('copyInner');
+  const eyebrowText = document.getElementById('eyebrowText');
+  const titleEl = document.getElementById('title');
+  const leadEl = document.getElementById('lead');
+  const factsEl = document.getElementById('facts');
+  const asideEl = document.getElementById('aside');
+  const chapterNav = document.getElementById('chapterNav');
+  const progressEl = document.getElementById('progress');
+  const playBtn = document.getElementById('playBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const statusText = document.getElementById('statusText');
+  const nowIndex = document.getElementById('nowIndex');
+  const nowName = document.getElementById('nowName');
+  const stageDock = document.getElementById('stageDock');
+  const cellReadout = document.getElementById('cellReadout');
+  const ringXY = document.getElementById('ringXY');
+  const ringZW = document.getElementById('ringZW');
+  const degXY = document.getElementById('degXY');
+  const degZW = document.getElementById('degZW');
+  const viewHint = document.getElementById('viewHint');
+  const topbar = document.querySelector('.topbar');
+  const bottombar = document.querySelector('.bottombar');
+
+  /* ============================================================
+     state
+     ============================================================ */
+  const state = {
+    scene: 0, sceneTime: 0, playing: true, clock: 0, fade: 0,
+    rotMode: 'double', rotBlend: 1,
+    projection: 'perspective', projBlend: 1,
+    viewMode: 'wire', angleMode: 'rotate',
+    sliceMode: 'ball',
+    ndAuto: true, ndDim: 5, ndUiDim: 0,
+    manualHold: false,
+    cellCache: null, lastLedgerDim: -1
+  };
+  const cam = { yaw: -0.66, pitch: -0.30, tyaw: -0.66, tpitch: -0.30 };
+  let W = 0, H = 0, DPR = 1;
+  let layout = { rect: { x: 0, y: 0, w: 100, h: 100 }, cx: 0, cy: 0 };
+  const segFills = [];
+
+  /* ============================================================
+     4D geometry
+     ============================================================ */
+  const TESS = (() => {
+    const verts = [];
+    for (let i = 0; i < 16; i++) verts.push([(i & 1) ? 1 : -1, (i & 2) ? 1 : -1, (i & 4) ? 1 : -1, (i & 8) ? 1 : -1]);
+    const edges = [];
+    for (let i = 0; i < 16; i++) for (let a = 0; a < 4; a++) if (!(i & (1 << a))) edges.push({ a: i, b: i | (1 << a), axis: a });
+    const faces = [];
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+      for (let i = 0; i < 16; i++) {
+        if ((i & (1 << a)) || (i & (1 << b))) continue;
+        faces.push({ verts: [i, i | (1 << a), i | (1 << a) | (1 << b), i | (1 << b)], axes: [a, b] });
+      }
+    }
+    const cells = [];
+    const letters = ['X', 'Y', 'Z', 'W'];
+    for (let axis = 0; axis < 4; axis++) {
+      for (const sign of [-1, 1]) {
+        const vs = [];
+        for (let i = 0; i < 16; i++) if (verts[i][axis] === sign) vs.push(i);
+        const set = new Set(vs);
+        cells.push({
+          axis, sign, verts: vs,
+          edges: edges.filter(e => set.has(e.a) && set.has(e.b)),
+          faces: faces.filter(f => f.verts.every(v => set.has(v))),
+          label: `${letters[axis]} = ${sign > 0 ? '+1' : '−1'}`
+        });
+      }
+    }
+    return { verts, edges, faces, cells };
+  })();
+
+  const shapeCache = {};
+  function getBaseShape(d) {
+    if (shapeCache[d]) return shapeCache[d];
+    const n = 1 << d;
+    const verts = [];
+    for (let i = 0; i < n; i++) {
+      const p = [0, 0, 0, 0];
+      for (let a = 0; a < d; a++) p[a] = (i & (1 << a)) ? 1 : -1;
+      verts.push(p);
+    }
+    const edges = [];
+    for (let a = 0; a < d; a++) for (let i = 0; i < n; i++) if (!(i & (1 << a))) edges.push({ a: i, b: i | (1 << a), axis: a });
+    const faces = [];
+    for (let a = 0; a < d; a++) for (let b = a + 1; b < d; b++) {
+      for (let i = 0; i < n; i++) {
+        if ((i & (1 << a)) || (i & (1 << b))) continue;
+        faces.push({ verts: [i, i | (1 << a), i | (1 << a) | (1 << b), i | (1 << b)], axes: [a, b] });
+      }
+    }
+    return (shapeCache[d] = { verts, edges, faces });
+  }
+
+  function buildExtruded(d, e) {
+    const base = getBaseShape(d);
+    const n = base.verts.length;
+    const verts = new Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      const a = base.verts[i].slice(); a[d] = -e; verts[i] = a;
+      const b = base.verts[i].slice(); b[d] = e; verts[i + n] = b;
+    }
+    const edges = [];
+    for (const ed of base.edges) {
+      edges.push({ a: ed.a, b: ed.b, axis: ed.axis });
+      edges.push({ a: ed.a + n, b: ed.b + n, axis: ed.axis });
+    }
+    for (let i = 0; i < n; i++) edges.push({ a: i, b: i + n, axis: d, connector: true });
+    const faces = [];
+    for (const f of base.faces) {
+      faces.push({ verts: f.verts.slice(), axes: f.axes.slice() });
+      faces.push({ verts: f.verts.map(v => v + n), axes: f.axes.slice() });
+    }
+    for (const ed of base.edges) faces.push({ verts: [ed.a, ed.b, ed.b + n, ed.a + n], axes: [ed.axis, d] });
+    return { verts, edges, faces };
+  }
+
+  function rotate4(v, rots) {
+    let x = v[0], y = v[1], z = v[2], w = v[3];
+    for (let i = 0; i < rots.length; i++) {
+      const r = rots[i], c = Math.cos(r.angle), s = Math.sin(r.angle);
+      if (r.plane === 'xy') { const nx = x * c - y * s; y = x * s + y * c; x = nx; }
+      else if (r.plane === 'zw') { const nz = z * c - w * s; w = z * s + w * c; z = nz; }
+      else if (r.plane === 'xw') { const nx = x * c - w * s; w = x * s + w * c; x = nx; }
+      else if (r.plane === 'yw') { const ny = y * c - w * s; w = y * s + w * c; y = ny; }
+    }
+    return [x, y, z, w];
+  }
+
+  const D4 = 3.8, D3 = 9.5;
+  function makeProjector(cx, cy, unit, yaw, pitch, p4 = 1, p3 = 1) {
+    const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    return function (x, y, z, w) {
+      const f4p = D4 / (D4 - w);
+      const f4 = 1 + (f4p - 1) * p4;
+      const X = x * f4, Y = y * f4, Z = z * f4;
+      const x1 = X * cyw + Z * syw;
+      const z1 = -X * syw + Z * cyw;
+      const y1 = Y * cp - z1 * sp;
+      const z2 = Y * sp + z1 * cp;
+      const f3p = D3 / (D3 - z2);
+      const f3 = 1 + (f3p - 1) * p3;
+      return { x: cx + x1 * f3 * unit, y: cy - y1 * f3 * unit, z: z2, w };
+    };
+  }
+
+  function projectShape(shape, rots, projector) {
+    return shape.verts.map(v => {
+      const r = rots && rots.length ? rotate4(v, rots) : v;
+      return projector(r[0], r[1], r[2], r[3]);
+    });
+  }
+
+  /* ============================================================
+     drawing primitives
+     ============================================================ */
+  function faceAxesColor(f) {
+    return mixRgb(AXIS[f.axes[0]], AXIS[f.axes[1]], 0.5);
+  }
+
+  function drawFaceSet(ctx, faces, pts, opt) {
+    if (!faces.length || !opt.faceAlpha) return;
+    const arr = [];
+    for (const f of faces) {
+      if (opt.filter && !opt.filter(f)) continue;
+      let z = 0, w = 0;
+      for (const vi of f.verts) { z += pts[vi].z; w += pts[vi].w; }
+      arr.push({ f, z: z / 4, w: w / 4 });
+    }
+    arr.sort((a, b) => a.z - b.z);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const it of arr) {
+      const f = it.f;
+      const depthK = clamp((it.z + 2.2) / 4.4, 0, 1);
+      const col = opt.colorForFace ? opt.colorForFace(f, it.w) : faceAxesColor(f);
+      ctx.beginPath();
+      const p0 = pts[f.verts[0]];
+      ctx.moveTo(p0.x, p0.y);
+      for (let k = 1; k < f.verts.length; k++) { const p = pts[f.verts[k]]; ctx.lineTo(p.x, p.y); }
+      ctx.closePath();
+      ctx.fillStyle = rgba(col, opt.faceAlpha * opt.alpha * (0.62 + 0.38 * depthK));
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawEdgeSet(ctx, edges, pts, opt) {
+    const arr = [];
+    for (const e of edges) {
+      if (opt.filter && !opt.filter(e)) continue;
+      const a = pts[e.a], b = pts[e.b];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (opt.skipZero && len < 0.6) continue;
+      arr.push({ e, a, b, len, z: (a.z + b.z) / 2 });
+    }
+    arr.sort((a, b) => a.z - b.z);
+    if (!arr.length) return;
+    const glow = opt.glow ?? 1;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = 'lighter';
+    for (const it of arr) {
+      const col = opt.colorForEdge ? opt.colorForEdge(it.e) : WHITE;
+      const width = opt.widthForEdge ? opt.widthForEdge(it.e) : 1.7;
+      const depthK = clamp((it.z + 2.2) / 4.4, 0, 1);
+      const a = opt.alpha * opt.edgeAlpha * (0.42 + 0.58 * depthK);
+      ctx.beginPath();
+      ctx.moveTo(it.a.x, it.a.y);
+      ctx.lineTo(it.b.x, it.b.y);
+      ctx.strokeStyle = rgba(col, a * 0.085 * glow);
+      ctx.lineWidth = width * 5.0;
+      ctx.stroke();
+      ctx.strokeStyle = rgba(col, a * 0.17 * glow);
+      ctx.lineWidth = width * 2.5;
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for (const it of arr) {
+      const col = opt.colorForEdge ? opt.colorForEdge(it.e) : WHITE;
+      const width = opt.widthForEdge ? opt.widthForEdge(it.e) : 1.7;
+      const depthK = clamp((it.z + 2.2) / 4.4, 0, 1);
+      const a = clamp(opt.alpha * opt.edgeAlpha * (0.55 + 0.45 * depthK), 0, 1);
+      const core = mixRgb(col, WHITE, opt.coreWhite ?? 0.3);
+      ctx.beginPath();
+      ctx.moveTo(it.a.x, it.a.y);
+      ctx.lineTo(it.b.x, it.b.y);
+      ctx.strokeStyle = rgba(core, a);
+      ctx.lineWidth = width * (0.78 + 0.22 * depthK);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawVertexSet(ctx, pts, opt) {
+    const glowR = opt.glowR ?? 12;
+    const coreR = opt.coreR ?? 2.5;
+    const size = opt.size ?? 1;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < pts.length; i++) {
+      if (opt.filter && !opt.filter(i)) continue;
+      const p = pts[i];
+      const depthK = clamp((p.z + 2.2) / 4.4, 0, 1);
+      const col = opt.colorForVertex ? opt.colorForVertex(i, p) : WHITE;
+      const a = opt.alpha * (0.45 + 0.55 * depthK);
+      const gr = glowR * size * (0.8 + 0.35 * depthK);
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, gr);
+      g.addColorStop(0, rgba(col, 0.5 * a));
+      g.addColorStop(0.35, rgba(col, 0.18 * a));
+      g.addColorStop(1, rgba(col, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, gr, 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < pts.length; i++) {
+      if (opt.filter && !opt.filter(i)) continue;
+      const p = pts[i];
+      const depthK = clamp((p.z + 2.2) / 4.4, 0, 1);
+      const col = opt.colorForVertex ? opt.colorForVertex(i, p) : WHITE;
+      const a = opt.alpha * (0.62 + 0.38 * depthK);
+      const cr = coreR * size * (0.82 + 0.25 * depthK);
+      ctx.fillStyle = rgba(mixRgb(col, WHITE, 0.68), a);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, cr, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawTesseract(ctx, o) {
+    const proj = makeProjector(o.cx, o.cy, o.unit, o.yaw, o.pitch, o.p4 ?? 1, o.p3 ?? 1);
+    const pts = TESS.verts.map(v => {
+      const r = o.map4 ? o.map4(v) : (o.rot && o.rot.length ? rotate4(v, o.rot) : v);
+      return proj(r[0], r[1], r[2], r[3]);
+    });
+    const glowR = clamp(o.unit * 0.085, 6, 14);
+    const coreR = clamp(o.unit * 0.019, 1.8, 3.1);
+    drawFaceSet(ctx, TESS.faces, pts, {
+      alpha: o.alpha, faceAlpha: o.faceAlpha ?? 0.03, filter: o.faceFilter,
+      colorForFace: f => mixRgb(faceAxesColor(f), WHITE, 0.08)
+    });
+    drawEdgeSet(ctx, TESS.edges, pts, {
+      alpha: o.alpha, edgeAlpha: o.edgeAlpha ?? 0.95, glow: o.glow ?? 1, filter: o.edgeFilter,
+      colorForEdge: e => AXIS[e.axis],
+      widthForEdge: e => e.axis === 3 ? 2.05 : 1.65
+    });
+    drawVertexSet(ctx, pts, {
+      alpha: o.alpha, glowR, coreR, size: o.vertexSize ?? 1, filter: o.vertexFilter,
+      colorForVertex: (i, p) => mixRgb(CYAN, AMBER, clamp((p.w + 1) / 2, 0, 1))
+    });
+    return { pts, proj };
+  }
+
+  function drawInstrumentRing(ctx, cx, cy, radius, alpha, t, accentA, accentB) {
+    if (!(radius > 20)) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = rgba(WHITE, 0.075 * alpha);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = rgba(WHITE, 0.045 * alpha);
+    ctx.setLineDash([2, 8]);
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.87, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const spin = t * 0.022;
+    for (let i = 0; i < 72; i++) {
+      const a = spin + i * TAU / 72;
+      const major = i % 6 === 0;
+      const r1 = radius - (major ? 11 : 5), r2 = radius;
+      ctx.strokeStyle = rgba(WHITE, (major ? 0.22 : 0.09) * alpha);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+      ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+      ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    const arcs = [[-0.9, 0.62, accentA], [1.65, 0.48, accentB], [3.05, 0.35, WHITE]];
+    for (const [st, len, col] of arcs) {
+      ctx.strokeStyle = rgba(col, 0.62 * alpha);
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, st + spin * 0.8, st + len + spin * 0.8);
+      ctx.stroke();
+    }
+    const ma = 2.15 + spin * 1.3;
+    ctx.fillStyle = rgba(mixRgb(accentA, WHITE, 0.4), 0.85 * alpha);
+    ctx.beginPath();
+    ctx.arc(Math.cos(ma) * radius, Math.sin(ma) * radius, 2.4, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = rgba(WHITE, 0.12 * alpha);
+    ctx.lineWidth = 1;
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2 + spin * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (radius * 0.87 - 7), Math.sin(a) * (radius * 0.87 - 7));
+      ctx.lineTo(Math.cos(a) * (radius * 0.87 + 7), Math.sin(a) * (radius * 0.87 + 7));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ============================================================
+     background layers
+     ============================================================ */
+  const STARS = (() => {
+    let s = 20260419;
+    const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    const arr = [];
+    for (let i = 0; i < 150; i++) {
+      arr.push({ x: rnd(), y: rnd(), r: 0.5 + rnd() * 1.25, a: 0.12 + rnd() * 0.42, tw: 0.3 + rnd() * 1.3, ph: rnd() * TAU, warm: rnd() < 0.2 });
+    }
+    return arr;
+  })();
+
+  function drawStars() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const st of STARS) {
+      const a = st.a * (0.55 + 0.45 * Math.sin(state.clock * st.tw + st.ph));
+      if (a <= 0.012) continue;
+      const x = st.x * W + Math.sin(state.clock * 0.06 + st.ph) * 3;
+      const y = mod(st.y * H + state.clock * 1.1 * (0.2 + st.r * 0.2), H);
+      ctx.fillStyle = st.warm ? rgba([255, 210, 160], a) : rgba([190, 215, 255], a);
+      ctx.beginPath();
+      ctx.arc(x, y, st.r, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawStageGlow() {
+    const { cx, cy, rect } = layout;
+    const rgb = SCENES[state.scene].accentRgb;
+    const rad = Math.max(rect.w, rect.h) * 0.66;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+    g.addColorStop(0, rgba(rgb, 0.11));
+    g.addColorStop(0.42, rgba(rgb, 0.04));
+    g.addColorStop(1, rgba(rgb, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+    const rad2 = rad * 0.9;
+    const gx = cx - rect.w * 0.22, gy = cy + rect.h * 0.24;
+    const g2 = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad2);
+    g2.addColorStop(0, rgba([86, 104, 255], 0.055));
+    g2.addColorStop(1, rgba([86, 104, 255], 0));
+    ctx.fillStyle = g2;
+    ctx.fillRect(gx - rad2, gy - rad2, rad2 * 2, rad2 * 2);
+    ctx.restore();
+  }
+
+  /* ============================================================
+     scene 0 — dimension ladder
+     ============================================================ */
+  const S0_STAGES = [
+    { mode: 'hold', d: 0, start: 0, end: 1.5 },
+    { mode: 'grow', d: 0, start: 1.5, end: 2.7 },
+    { mode: 'hold', d: 1, start: 2.7, end: 3.9 },
+    { mode: 'grow', d: 1, start: 3.9, end: 5.2 },
+    { mode: 'hold', d: 2, start: 5.2, end: 6.5 },
+    { mode: 'grow', d: 2, start: 6.5, end: 7.9 },
+    { mode: 'hold', d: 3, start: 7.9, end: 9.3 },
+    { mode: 'grow', d: 3, start: 9.3, end: 11.5 },
+    { mode: 'hold', d: 4, start: 11.5, end: 15.5 }
+  ];
+
+  function getStage0(t) {
+    for (const s of S0_STAGES) {
+      if (t >= s.start && t < s.end) return { mode: s.mode, d: s.d, e: s.mode === 'grow' ? (t - s.start) / (s.end - s.start) : 1 };
+    }
+    return { mode: 'hold', d: 4, e: 1 };
+  }
+
+  function sceneUnit(rect, hFactor) {
+    const wf = W < 1024 ? 0.205 : 0.285;
+    return Math.min(rect.w * wf, rect.h * hFactor);
+  }
+
+  function drawScene0(t) {
+    const alpha = easeOutCubic(state.fade);
+    const rect = layout.rect;
+    const unit = sceneUnit(rect, 0.20) * (0.94 + 0.06 * alpha);
+    if (unit < 8) return;
+    const yaw = cam.yaw + Math.sin(t * 0.22) * 0.10;
+    const pitch = cam.pitch + Math.sin(t * 0.18) * 0.028;
+    const proj = makeProjector(layout.cx, layout.cy, unit, yaw, pitch, 1, 1);
+    const st = getStage0(t);
+    const activeDim = st.mode === 'grow' ? st.d + 1 : st.d;
+    const showW = st.d === 4 || (st.mode === 'grow' && st.d === 3);
+
+    // huge ghost dimension numeral
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 ${Math.round(Math.min(unit * 2.25, rect.h * 0.54))}px ${SANS}`;
+    ctx.fillStyle = `rgba(255,255,255,${0.032 * alpha})`;
+    ctx.fillText(`${activeDim}D`, layout.cx, layout.cy + unit * 0.06);
+    ctx.restore();
+
+    // pulsing seed for 0D
+    if (st.mode === 'hold' && st.d === 0) {
+      const p0 = proj(0, 0, 0, 0);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const bigR = Math.min(unit * 0.56, 92);
+      const g0 = ctx.createRadialGradient(p0.x, p0.y, 0, p0.x, p0.y, bigR);
+      g0.addColorStop(0, rgba(AMBER, 0.30 * alpha));
+      g0.addColorStop(0.32, rgba(AMBER, 0.10 * alpha));
+      g0.addColorStop(1, rgba(AMBER, 0));
+      ctx.fillStyle = g0;
+      ctx.beginPath();
+      ctx.arc(p0.x, p0.y, bigR, 0, TAU);
+      ctx.fill();
+      for (let k = 0; k < 3; k++) {
+        const ph = mod(t * 0.78 + k / 3, 1);
+        const r = unit * (0.32 + ph * 1.2);
+        ctx.strokeStyle = rgba(AMBER, (1 - ph) * 0.30 * alpha);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p0.x, p0.y, r, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    let shape, faceAlpha, skipZero = false;
+    if (st.mode === 'hold') {
+      shape = getBaseShape(st.d);
+      faceAlpha = st.d === 2 ? 0.075 : st.d === 3 ? 0.04 : st.d === 4 ? 0.03 : 0;
+    } else {
+      shape = buildExtruded(st.d, easeInOutCubic(st.e));
+      const td = st.d + 1;
+      faceAlpha = td === 2 ? 0.075 : td === 3 ? 0.04 : td === 4 ? 0.03 : 0;
+      skipZero = true;
+    }
+
+    let rots = [];
+    if (st.mode === 'hold' && st.d === 4) {
+      const a = (t - 11.5) * 0.42;
+      rots = [{ plane: 'xy', angle: a }, { plane: 'zw', angle: a * 0.8 }];
+    }
+
+    const pts = projectShape(shape, rots, proj);
+    drawFaceSet(ctx, shape.faces, pts, {
+      alpha, faceAlpha,
+      colorForFace: f => mixRgb(faceAxesColor(f), WHITE, 0.06)
+    });
+    drawEdgeSet(ctx, shape.edges, pts, {
+      alpha, edgeAlpha: 0.96, skipZero, glow: 1,
+      colorForEdge: e => AXIS[e.axis],
+      widthForEdge: e => e.axis === 3 ? 2.15 : (e.connector ? 1.9 : 1.6)
+    });
+    const vGlow = clamp(unit * 0.085, 6, 14);
+    const vCore = clamp(unit * 0.019, 1.8, 3.1);
+    drawVertexSet(ctx, pts, {
+      alpha, glowR: vGlow, coreR: vCore,
+      size: (st.mode === 'hold' && st.d === 0) ? 2.0 : 1,
+      colorForVertex: (i, p) => {
+        if (showW) return mixRgb(CYAN, AMBER, clamp((p.w + 1) / 2, 0, 1));
+        if (st.d >= 1) return mixRgb(WHITE, AXIS[Math.min(3, st.mode === 'grow' ? st.d : st.d - 1)], 0.35);
+        return AMBER;
+      }
+    });
+
+    setLedgerDim(activeDim);
+  }
+
+  /* ============================================================
+     scene 1 — tesseract
+     ============================================================ */
+  function drawScene1(t) {
+    const alpha = easeOutCubic(state.fade);
+    const rect = layout.rect;
+    const unit = sceneUnit(rect, 0.205) * (0.95 + 0.05 * alpha);
+    if (unit < 8) return;
+    const yaw = cam.yaw + Math.sin(t * 0.22 + 0.6) * 0.08;
+    const pitch = cam.pitch + Math.sin(t * 0.17) * 0.028;
+    const ringR = Math.min(unit * 2.55, rect.w * 0.46, rect.h * 0.47);
+    drawInstrumentRing(ctx, layout.cx, layout.cy, ringR, alpha, t, CYAN, AMBER);
+    drawTesseract(ctx, {
+      cx: layout.cx, cy: layout.cy, unit, yaw, pitch,
+      rot: [{ plane: 'xy', angle: 0.35 + t * 0.42 }, { plane: 'zw', angle: 0.55 + t * 0.34 }, { plane: 'xw', angle: 0.32 }],
+      alpha, faceAlpha: 0.031, edgeAlpha: 0.96, glow: 1
+    });
+  }
+
+  /* ============================================================
+     scene 2 — slicing
+     ============================================================ */
+  const SPHERE_LINES = (() => {
+    const lines = [];
+    const N = 36;
+    for (const latDeg of [-60, -30, 0, 30, 60]) {
+      const lat = latDeg * Math.PI / 180, pts = [];
+      for (let i = 0; i <= N; i++) {
+        const lon = i / N * TAU;
+        pts.push([Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon)]);
+      }
+      lines.push(pts);
+    }
+    for (let k = 0; k < 6; k++) {
+      const lon = k * Math.PI / 6, pts = [];
+      for (let i = 0; i <= N; i++) {
+        const phi = -Math.PI / 2 + i / N * Math.PI;
+        pts.push([Math.cos(phi) * Math.cos(lon), Math.sin(phi), Math.cos(phi) * Math.sin(lon)]);
+      }
+      lines.push(pts);
+    }
+    return lines;
+  })();
+
+  const CUBE3 = (() => {
+    const verts = [];
+    for (let i = 0; i < 8; i++) verts.push([(i & 1) ? 1 : -1, (i & 2) ? 1 : -1, (i & 4) ? 1 : -1]);
+    const edges = [];
+    for (let a = 0; a < 3; a++) for (let i = 0; i < 8; i++) if (!(i & (1 << a))) edges.push([i, i | (1 << a)]);
+    return { verts, edges };
+  })();
+
+  const sum4 = v => v[0] + v[1] + v[2] + v[3];
+
+  // 2D cross-section of a 3D cube [-1,1]^3 cut by x+y+z = c, projected onto the cut plane
+  function buildCubeSlice2D(c) {
+    if (c <= -3 + 1e-4 || c >= 3 - 1e-4) return [];
+    const pts = [], seen = new Set();
+    for (const [ia, ib] of CUBE3.edges) {
+      const va = CUBE3.verts[ia], vb = CUBE3.verts[ib];
+      const sa = va[0] + va[1] + va[2], sb = vb[0] + vb[1] + vb[2];
+      if ((c - sa) * (c - sb) > 1e-10) continue;
+      const den = sb - sa;
+      if (Math.abs(den) < 1e-9) continue;
+      const tt = clamp((c - sa) / den, 0, 1);
+      const p = [va[0] + (vb[0] - va[0]) * tt, va[1] + (vb[1] - va[1]) * tt, va[2] + (vb[2] - va[2]) * tt];
+      const key = p.map(x => Math.round(x * 1e4)).join(',');
+      if (!seen.has(key)) { seen.add(key); pts.push(p); }
+    }
+    if (pts.length < 3) return [];
+    const s2 = Math.SQRT1_2, s6 = Math.sqrt(6);
+    const e1 = [s2, -s2, 0], e2 = [1 / s6, 1 / s6, -2 / s6];
+    const p2 = pts.map(p => [p[0] * e1[0] + p[1] * e1[1] + p[2] * e1[2], p[0] * e2[0] + p[1] * e2[1] + p[2] * e2[2]]);
+    let cx = 0, cy = 0;
+    for (const p of p2) { cx += p[0]; cy += p[1]; }
+    cx /= p2.length; cy /= p2.length;
+    p2.sort((a, b) => Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx));
+    return p2;
+  }
+
+  // 3D cross-section of the 4D tesseract cut by x+y+z+w = c.
+  // Returns vertices (x,y,z), convex-hull faces and edges.
+  function buildTessSlice(c) {
+    if (c <= -4 + 1e-4 || c >= 4 - 1e-4) return { pts: [], faces: [], edges: [], count: 0 };
+    const pts = [], keyMap = new Map();
+    const addPt = p => {
+      const key = p.map(x => Math.round(x * 1e5)).join(',');
+      if (keyMap.has(key)) return keyMap.get(key);
+      const idx = pts.length;
+      pts.push([p[0], p[1], p[2]]);
+      keyMap.set(key, idx);
+      return idx;
+    };
+    for (const e of TESS.edges) {
+      const va = TESS.verts[e.a], vb = TESS.verts[e.b];
+      const sa = sum4(va), sb = sum4(vb);
+      if ((c - sa) * (c - sb) > 1e-10) continue;
+      const den = sb - sa;
+      if (Math.abs(den) < 1e-9) continue;
+      const tt = clamp((c - sa) / den, 0, 1);
+      addPt([va[0] + (vb[0] - va[0]) * tt, va[1] + (vb[1] - va[1]) * tt, va[2] + (vb[2] - va[2]) * tt]);
+    }
+    const n = pts.length;
+    if (n < 4) return { pts, faces: [], edges: [], count: n };
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const faces = [], seen = new Set(), eps = 1e-6;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
+      const e1 = sub(pts[j], pts[i]), e2 = sub(pts[k], pts[i]);
+      let nrm = cross(e1, e2);
+      const len = Math.hypot(nrm[0], nrm[1], nrm[2]);
+      if (len < 1e-8) continue;
+      nrm = [nrm[0] / len, nrm[1] / len, nrm[2] / len];
+      let pos = 0, neg = 0;
+      for (let l = 0; l < n; l++) {
+        const dd = dot(nrm, sub(pts[l], pts[i]));
+        if (dd > eps) pos++; else if (dd < -eps) neg++;
+      }
+      if (pos > 0 && neg > 0) continue;
+      if (pos > 0) nrm = [-nrm[0], -nrm[1], -nrm[2]];
+      const d0 = -dot(nrm, pts[i]);
+      const key = [nrm[0], nrm[1], nrm[2], d0].map(x => Math.round(x * 2000) / 2000).join(',');
+      if (seen.has(key)) continue;
+      const idxs = [];
+      for (let l = 0; l < n; l++) if (Math.abs(dot(nrm, pts[l]) + d0) < 2e-4) idxs.push(l);
+      if (idxs.length < 3) continue;
+      const cen = [0, 0, 0];
+      for (const q of idxs) { cen[0] += pts[q][0]; cen[1] += pts[q][1]; cen[2] += pts[q][2]; }
+      cen[0] /= idxs.length; cen[1] /= idxs.length; cen[2] /= idxs.length;
+      const ref = Math.abs(nrm[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0];
+      let u = cross(nrm, ref);
+      const ul = Math.hypot(u[0], u[1], u[2]);
+      u = [u[0] / ul, u[1] / ul, u[2] / ul];
+      const w = cross(nrm, u);
+      idxs.sort((a, b) => {
+        const pa = sub(pts[a], cen), pb = sub(pts[b], cen);
+        return Math.atan2(dot(pa, w), dot(pa, u)) - Math.atan2(dot(pb, w), dot(pb, u));
+      });
+      seen.add(key);
+      faces.push(idxs);
+    }
+    const eset = new Set(), edges = [];
+    for (const f of faces) for (let i = 0; i < f.length; i++) {
+      const a = f[i], b = f[(i + 1) % f.length];
+      const key = Math.min(a, b) + '-' + Math.max(a, b);
+      if (!eset.has(key)) { eset.add(key); edges.push([a, b]); }
+    }
+    return { pts, faces, edges, count: n };
+  }
+
+  function drawSeedDot(ctx, x, y, col, alpha, radius = 11) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gr.addColorStop(0, rgba(col, 0.55 * alpha));
+    gr.addColorStop(1, rgba(col, 0));
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawScene2(t) {
+    const alpha = easeOutCubic(state.fade);
+    const rect = layout.rect;
+    const compact = rect.w < 560;
+    const tessMode = state.sliceMode === 'tess';
+    const R = 1.15;
+    const cycle = 14.4;
+    const phase = (mod(t, cycle) / cycle) * TAU;
+    const wn = -Math.cos(phase);
+    const rn = Math.abs(Math.sin(phase));
+
+    const colLeft = rect.x + rect.w * 0.20;
+    const colRight = rect.x + rect.w * 0.72;
+    const headerY = rect.y + Math.max(16, Math.min(26, rect.h * 0.034));
+    const mainTop = headerY + 36;
+    const mainBottom = rect.y + rect.h - 92;
+    const mainH = Math.max(50, mainBottom - mainTop);
+    const mainY = (mainTop + mainBottom) / 2;
+    const S = Math.max(28, Math.min(mainH * 0.42, rect.w * 0.185));
+    const Rs = Math.max(36, Math.min(mainH * 0.50, rect.w * 0.245));
+
+    // column headers
+    drawText(ctx, '二维纸面', colLeft, headerY, { size: compact ? 13 : 14.5, weight: 600, color: [236, 241, 255], alpha: 0.92 * alpha, align: 'center' });
+    drawText(ctx, 'PAPER WORLD · 2D', colLeft, headerY + 18, { size: compact ? 8 : 9, weight: 600, mono: true, color: MINT, alpha: 0.72 * alpha, align: 'center', spacing: 1.4 });
+    drawText(ctx, '我们的三维空间', colRight, headerY, { size: compact ? 13 : 14.5, weight: 600, color: [236, 241, 255], alpha: 0.92 * alpha, align: 'center' });
+    drawText(ctx, 'OUR SPACE · 3D', colRight, headerY + 18, { size: compact ? 8 : 9, weight: 600, mono: true, color: MINT, alpha: 0.72 * alpha, align: 'center', spacing: 1.4 });
+
+    // ---------- left panel frame ----------
+    const px = colLeft - S, py = mainY - S, pw = 2 * S;
+    ctx.save();
+    roundRect(ctx, px, py, pw, pw, compact ? 10 : 14);
+    ctx.fillStyle = rgba([8, 13, 28], 0.58 * alpha);
+    ctx.fill();
+    ctx.strokeStyle = rgba(WHITE, 0.12 * alpha);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.save();
+    roundRect(ctx, px, py, pw, pw, compact ? 10 : 14);
+    ctx.clip();
+    const step = pw / 6;
+    ctx.strokeStyle = rgba(WHITE, 0.055 * alpha);
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(px + i * step, py); ctx.lineTo(px + i * step, py + pw);
+      ctx.moveTo(px, py + i * step); ctx.lineTo(px + pw, py + i * step);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = rgba(WHITE, 0.10 * alpha);
+    ctx.beginPath();
+    ctx.moveTo(px, mainY); ctx.lineTo(px + pw, mainY);
+    ctx.moveTo(colLeft, py); ctx.lineTo(colLeft, py + pw);
+    ctx.stroke();
+    ctx.restore();
+    const tk = Math.min(10, S * 0.14);
+    ctx.strokeStyle = rgba(MINT, 0.72 * alpha);
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const x0 = colLeft + sx * (S - 7), y0 = mainY + sy * (S - 7);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 - sy * tk); ctx.lineTo(x0, y0); ctx.lineTo(x0 - sx * tk, y0);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    let leftCap, rightCap, trackLabel, trackReadout;
+    let endLabels = ['−R', '0', '+R'];
+    let shapeCount = 0;
+
+    if (!tessMode) {
+      // ---------- left: 2D circle ----------
+      const cr = S * 0.84 * rn;
+      if (cr > 0.8) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const halo = ctx.createRadialGradient(colLeft, mainY, cr * 0.2, colLeft, mainY, cr * 1.65);
+        halo.addColorStop(0, rgba(MINT, 0.16 * alpha));
+        halo.addColorStop(0.55, rgba(MINT, 0.06 * alpha));
+        halo.addColorStop(1, rgba(MINT, 0));
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(colLeft, mainY, cr * 1.65, 0, TAU); ctx.fill();
+        const body = ctx.createRadialGradient(colLeft - cr * 0.3, mainY - cr * 0.35, cr * 0.05, colLeft, mainY, cr);
+        body.addColorStop(0, rgba(mixRgb(MINT, WHITE, 0.25), 0.30 * alpha));
+        body.addColorStop(0.7, rgba(MINT, 0.12 * alpha));
+        body.addColorStop(1, rgba(CYAN, 0.07 * alpha));
+        ctx.fillStyle = body;
+        ctx.beginPath(); ctx.arc(colLeft, mainY, cr, 0, TAU); ctx.fill();
+        ctx.strokeStyle = rgba(MINT, 0.18 * alpha);
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(colLeft, mainY, cr, 0, TAU); ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = rgba(mixRgb(MINT, WHITE, 0.45), 0.95 * alpha);
+        ctx.lineWidth = 1.7;
+        ctx.beginPath(); ctx.arc(colLeft, mainY, cr, 0, TAU); ctx.stroke();
+        ctx.restore();
+      } else {
+        drawSeedDot(ctx, colLeft, mainY, MINT, alpha, 11);
+      }
+      leftCap = rn < 0.035 ? '纸面居民看见：空无一物' : '纸面居民看见：一个圆';
+      trackLabel = '第四维坐标 w';
+      const wStr = (wn >= 0 ? '+' : '−') + Math.abs(wn).toFixed(2);
+      trackReadout = `w = ${wStr} R   ·   r = ${rn.toFixed(2)} R`;
+    } else {
+      // ---------- left: 2D polygon slice of a cube ----------
+      const cCube = 3 * wn;
+      const poly = buildCubeSlice2D(cCube);
+      if (poly.length >= 3) {
+        const sc = S * 0.80 / 1.633;
+        const ang = t * 0.16, ca = Math.cos(ang), sa = Math.sin(ang);
+        const pp = poly.map(p => [colLeft + (p[0] * ca - p[1] * sa) * sc, mainY + (p[0] * sa + p[1] * ca) * sc]);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const halo = ctx.createRadialGradient(colLeft, mainY, 0, colLeft, mainY, S * 1.05);
+        halo.addColorStop(0, rgba(MINT, 0.15 * alpha));
+        halo.addColorStop(1, rgba(MINT, 0));
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(colLeft, mainY, S * 1.05, 0, TAU); ctx.fill();
+        ctx.beginPath();
+        pp.forEach((p, i) => { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+        ctx.closePath();
+        ctx.fillStyle = rgba(MINT, 0.17 * alpha);
+        ctx.fill();
+        ctx.strokeStyle = rgba(MINT, 0.18 * alpha);
+        ctx.lineWidth = 6;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.beginPath();
+        pp.forEach((p, i) => { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+        ctx.closePath();
+        ctx.strokeStyle = rgba(mixRgb(MINT, WHITE, 0.45), 0.95 * alpha);
+        ctx.lineWidth = 1.7;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.fillStyle = rgba(mixRgb(MINT, WHITE, 0.68), 0.95 * alpha);
+        for (const p of pp) { ctx.beginPath(); ctx.arc(p[0], p[1], compact ? 2.1 : 2.7, 0, TAU); ctx.fill(); }
+        ctx.restore();
+      } else {
+        drawSeedDot(ctx, colLeft, mainY, MINT, alpha, 11);
+      }
+      const ac3 = Math.abs(cCube);
+      leftCap = ac3 >= 2.995 ? '纸面居民看见：一个点' : ac3 >= 0.995 ? '纸面居民看见：三角形' : ac3 <= 0.04 ? '纸面居民看见：正六边形' : '纸面居民看见：六边形';
+      trackLabel = '斜切面 x+y+z+w = c';
+      endLabels = ['−3', '0', '+3'];
+    }
+
+    // ---------- right: 3D slice ----------
+    if (!tessMode) {
+      const r = Rs * rn;
+      const sphereUnit = Rs / (R * 1.12);
+      const yaw = cam.yaw + 0.52 + t * 0.27;
+      const pitch = cam.pitch + 0.04;
+      const proj = makeProjector(colRight, mainY, sphereUnit, yaw, pitch, 0, 1);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if (r > 0.8) {
+        const halo = ctx.createRadialGradient(colRight, mainY, r * 0.3, colRight, mainY, r * 1.55);
+        halo.addColorStop(0, rgba(MINT, 0.13 * alpha));
+        halo.addColorStop(0.55, rgba(CYAN, 0.05 * alpha));
+        halo.addColorStop(1, rgba(MINT, 0));
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(colRight, mainY, r * 1.55, 0, TAU); ctx.fill();
+        const body = ctx.createRadialGradient(colRight - r * 0.34, mainY - r * 0.38, r * 0.05, colRight, mainY, r);
+        body.addColorStop(0, rgba(mixRgb(MINT, WHITE, 0.2), 0.26 * alpha));
+        body.addColorStop(0.55, rgba([62, 150, 230], 0.10 * alpha));
+        body.addColorStop(1, rgba([30, 60, 140], 0.04 * alpha));
+        ctx.fillStyle = body;
+        ctx.beginPath(); ctx.arc(colRight, mainY, r, 0, TAU); ctx.fill();
+        const wscale = R * rn;
+        for (const line of SPHERE_LINES) {
+          const q = line.map(p => proj(p[0] * wscale, p[1] * wscale, p[2] * wscale, 0));
+          ctx.beginPath();
+          ctx.moveTo(q[0].x, q[0].y);
+          for (let i = 1; i < q.length; i++) ctx.lineTo(q[i].x, q[i].y);
+          ctx.strokeStyle = rgba(MINT, 0.055 * alpha);
+          ctx.lineWidth = 3.0;
+          ctx.stroke();
+          ctx.lineWidth = 1.0;
+          for (let i = 0; i < q.length - 1; i++) {
+            const a = q[i], b = q[i + 1];
+            const zm = (a.z + b.z) / 2;
+            const k = clamp((zm / R + 1) / 2, 0, 1);
+            ctx.strokeStyle = rgba(mixRgb(CYAN, MINT, 0.5 + 0.35 * k), (0.08 + 0.30 * k) * alpha);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = rgba(MINT, 0.15 * alpha);
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(colRight, mainY, r, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = rgba(mixRgb(MINT, WHITE, 0.5), 0.92 * alpha);
+        ctx.lineWidth = 1.7;
+        ctx.beginPath(); ctx.arc(colRight, mainY, r, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = rgba(WHITE, 0.34 * alpha);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(colRight, mainY, r * 0.93, -2.45, -1.85); ctx.stroke();
+      } else {
+        drawSeedDot(ctx, colRight, mainY, MINT, alpha, 12);
+      }
+      ctx.restore();
+      rightCap = rn < 0.035 ? '我们看见：空无一物' : '我们看见：一个球';
+    } else {
+      // ---------- right: 3D polyhedron slice of the tesseract ----------
+      const c4 = 4 * wn;
+      const hull = buildTessSlice(c4);
+      shapeCount = hull.count;
+      if (hull.faces.length) {
+        const polyUnit = Rs / (1.732 * 1.16);
+        const yaw = cam.yaw + 0.38 + t * 0.24;
+        const pitch = cam.pitch + 0.08;
+        const proj = makeProjector(colRight, mainY, polyUnit, yaw, pitch, 0, 1);
+        const q = hull.pts.map(p => proj(p[0], p[1], p[2], 0));
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const halo = ctx.createRadialGradient(colRight, mainY, Rs * 0.2, colRight, mainY, Rs * 1.45);
+        halo.addColorStop(0, rgba(MINT, 0.13 * alpha));
+        halo.addColorStop(0.55, rgba(CYAN, 0.045 * alpha));
+        halo.addColorStop(1, rgba(MINT, 0));
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(colRight, mainY, Rs * 1.45, 0, TAU); ctx.fill();
+        ctx.restore();
+        const faceObjs = hull.faces.map(vs => ({ verts: vs, axes: [0, 0] }));
+        drawFaceSet(ctx, faceObjs, q, {
+          alpha, faceAlpha: 0.095,
+          colorForFace: f => {
+            const k = f.verts.length;
+            if (k === 3) return MINT;
+            if (k === 4) return AMBER;
+            if (k === 6) return mixRgb(BLUE, VIOLET, 0.45);
+            return ROSE;
+          }
+        });
+        const edgeObjs = hull.edges.map(([a, b]) => ({ a, b, axis: 0 }));
+        drawEdgeSet(ctx, edgeObjs, q, {
+          alpha, edgeAlpha: 0.96, glow: 1.1,
+          colorForEdge: () => mixRgb(MINT, CYAN, 0.25),
+          widthForEdge: () => 1.85, coreWhite: 0.45
+        });
+        drawVertexSet(ctx, q, {
+          alpha, glowR: clamp(polyUnit * 0.11, 6, 13), coreR: clamp(polyUnit * 0.024, 1.8, 3.2),
+          colorForVertex: () => mixRgb(MINT, WHITE, 0.25)
+        });
+      } else {
+        drawSeedDot(ctx, colRight, mainY, MINT, alpha, 12);
+      }
+      const ac = Math.abs(c4);
+      const shapeName = ac >= 3.995 ? '一个点' : ac >= 1.995 ? '正四面体' : ac > 0.04 ? '截角四面体' : '正八面体';
+      rightCap = `我们看见：${shapeName}`;
+      trackLabel = '斜切面 x+y+z+w = c';
+      trackReadout = `c = ${c4 >= 0 ? '+' : '−'}${Math.abs(c4).toFixed(2)}   ·   ${shapeCount} 个顶点`;
+      endLabels = ['−4', '0', '+4'];
+    }
+
+    // ---------- arrow between ----------
+    const gapX1 = colLeft + S + 8, gapX2 = colRight - Rs - 8;
+    if (gapX2 - gapX1 > 40) {
+      ctx.save();
+      ctx.strokeStyle = rgba(WHITE, 0.28 * alpha);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.moveTo(gapX1, mainY);
+      ctx.lineTo(gapX2 - 7, mainY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = rgba(WHITE, 0.46 * alpha);
+      ctx.beginPath();
+      ctx.moveTo(gapX2, mainY);
+      ctx.lineTo(gapX2 - 8, mainY - 4.5);
+      ctx.lineTo(gapX2 - 8, mainY + 4.5);
+      ctx.closePath();
+      ctx.fill();
+      drawText(ctx, '升一维', (gapX1 + gapX2) / 2, mainY - 12, { size: compact ? 10 : 11, weight: 500, color: [190, 200, 225], alpha: 0.58 * alpha, align: 'center', spacing: 1 });
+      ctx.restore();
+    }
+
+    // ---------- captions ----------
+    const capY = rect.y + rect.h - 66;
+    drawText(ctx, leftCap, colLeft, capY, { size: compact ? 10.5 : 12.5, weight: 500, color: [155, 168, 200], alpha: 0.95 * alpha, align: 'center' });
+    drawText(ctx, rightCap, colRight, capY, { size: compact ? 10.5 : 12.5, weight: 500, color: [205, 216, 242], alpha: 0.96 * alpha, align: 'center' });
+
+    // ---------- track ----------
+    const tx1 = rect.x + 22, tx2 = rect.x + rect.w - 22, ty = rect.y + rect.h - 26;
+    const tmid = (tx1 + tx2) / 2;
+    drawText(ctx, trackLabel, tx1, ty - 16, { size: compact ? 9 : 10, mono: true, weight: 600, color: [140, 152, 185], alpha: 0.9 * alpha, spacing: 1.1 });
+    drawText(ctx, trackReadout, tx2, ty - 16, { size: compact ? 10 : 11.5, mono: true, weight: 600, color: AMBER, alpha: 0.95 * alpha, align: 'right' });
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = rgba(WHITE, 0.14 * alpha);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(tx1, ty); ctx.lineTo(tx2, ty); ctx.stroke();
+    for (const v of [-1, 0, 1]) {
+      const x = lerp(tx1, tx2, (v + 1) / 2);
+      ctx.strokeStyle = rgba(WHITE, (v === 0 ? 0.36 : 0.25) * alpha);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, ty - 4); ctx.lineTo(x, ty + 4); ctx.stroke();
+    }
+    drawText(ctx, endLabels[0], tx1, ty + 16, { size: 9, mono: true, color: [122, 134, 162], alpha: 0.82 * alpha });
+    drawText(ctx, endLabels[1], tmid, ty + 16, { size: 9, mono: true, color: [122, 134, 162], alpha: 0.82 * alpha, align: 'center' });
+    drawText(ctx, endLabels[2], tx2, ty + 16, { size: 9, mono: true, color: [122, 134, 162], alpha: 0.82 * alpha, align: 'right' });
+    const mx = lerp(tx1, tx2, (wn + 1) / 2);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = rgba(AMBER, 0.5 * alpha);
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(tmid, ty); ctx.lineTo(mx, ty); ctx.stroke();
+    const gr = ctx.createRadialGradient(mx, ty, 0, mx, ty, 12);
+    gr.addColorStop(0, rgba(AMBER, 0.65 * alpha));
+    gr.addColorStop(1, rgba(AMBER, 0));
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.arc(mx, ty, 12, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = rgba(mixRgb(AMBER, WHITE, 0.6), 0.98 * alpha);
+    ctx.beginPath(); ctx.arc(mx, ty, 3.2, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  /* ============================================================
+     scene 3 — double rotation
+     ============================================================ */
+  function updateDial(ringEl, labelEl, deg) {
+    const d = mod(deg, 360);
+    ringEl.style.setProperty('--deg', d.toFixed(1));
+    const txt = Math.round(d) + '°';
+    if (labelEl.textContent !== txt) labelEl.textContent = txt;
+  }
+
+  function drawScene3(t) {
+    const alpha = easeOutCubic(state.fade);
+    const rect = layout.rect;
+    const unit = sceneUnit(rect, 0.20) * (0.95 + 0.05 * alpha);
+    if (unit < 8) return;
+    const yaw = cam.yaw + Math.sin(t * 0.20 + 1.2) * 0.07;
+    const pitch = cam.pitch + Math.sin(t * 0.16) * 0.025;
+    const ringR = Math.min(unit * 2.55, rect.w * 0.46, rect.h * 0.47);
+    drawInstrumentRing(ctx, layout.cx, layout.cy, ringR, alpha, t, VIOLET, AMBER);
+    const speed = 0.66;
+    const xyA = 0.35 + t * speed;
+    const zwA = (0.55 + t * speed) * state.rotBlend;
+    drawTesseract(ctx, {
+      cx: layout.cx, cy: layout.cy, unit, yaw, pitch,
+      rot: [{ plane: 'xy', angle: xyA }, { plane: 'zw', angle: zwA }],
+      alpha, faceAlpha: 0.03, edgeAlpha: 0.96, glow: 1
+    });
+    updateDial(ringXY, degXY, xyA * 180 / Math.PI);
+    updateDial(ringZW, degZW, zwA * 180 / Math.PI);
+  }
+
+  /* ============================================================
+     scene 4 — higher dimensions (5D / 6D / 7D)
+     ============================================================ */
+  const ndCache = {};
+  function getNDShape(n) {
+    if (ndCache[n]) return ndCache[n];
+    const count = 1 << n, verts = [];
+    for (let i = 0; i < count; i++) {
+      const v = new Array(n);
+      for (let a = 0; a < n; a++) v[a] = (i & (1 << a)) ? 1 : -1;
+      verts.push(v);
+    }
+    const edges = [];
+    for (let a = 0; a < n; a++) for (let i = 0; i < count; i++) if (!(i & (1 << a))) edges.push({ a: i, b: i | (1 << a), axis: a });
+    return (ndCache[n] = { verts, edges });
+  }
+  function ndPlanes(n, t) {
+    const p = [];
+    if (n >= 4) p.push({ i: 0, j: 1, angle: 0.35 + t * 0.36 }, { i: 2, j: 3, angle: 0.55 + t * 0.28 });
+    if (n >= 5) p.push({ i: 0, j: 4, angle: 0.55 + t * 0.34 });
+    if (n >= 6) p.push({ i: 1, j: 5, angle: 0.35 + t * 0.30 });
+    if (n >= 7) p.push({ i: 2, j: 6, angle: 0.45 + t * 0.26 });
+    return p;
+  }
+  function rotateND(v, planes) {
+    const a = v.slice();
+    for (const r of planes) {
+      const c = Math.cos(r.angle), s = Math.sin(r.angle);
+      const vi = a[r.i] * c - a[r.j] * s, vj = a[r.i] * s + a[r.j] * c;
+      a[r.i] = vi; a[r.j] = vj;
+    }
+    return a;
+  }
+  function projectND(coords, projector) {
+    const v = coords.slice();
+    for (let k = v.length - 1; k >= 4; k--) {
+      const Dk = 7.5 + (k - 4) * 2.5;
+      const f = Dk / (Dk - v[k]);
+      for (let j = 0; j < k; j++) v[j] *= f;
+    }
+    return projector(v[0], v[1], v[2], v[3]);
+  }
+  function drawHypercubeND(ctx, o) {
+    const { n, t, unit, alpha, cx, cy, yaw, pitch } = o;
+    const shape = getNDShape(n);
+    const planes = ndPlanes(n, t);
+    const proj = makeProjector(cx, cy, unit, yaw, pitch, 1, 1);
+    const pts = shape.verts.map(v => projectND(rotateND(v, planes), proj));
+    if (n === 4) {
+      drawFaceSet(ctx, TESS.faces, pts, { alpha, faceAlpha: 0.026, colorForFace: f => mixRgb(faceAxesColor(f), WHITE, 0.08) });
+    }
+    const arr = [];
+    for (const e of shape.edges) {
+      const a = pts[e.a], b = pts[e.b];
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      if (len < 0.45) continue;
+      arr.push({ e, a, b, z: (a.z + b.z) / 2 });
+    }
+    arr.sort((a, b) => a.z - b.z);
+    const top = n - 1;
+    const wFor = ax => ax === top ? 1.95 : ax >= 4 ? 1.55 : 1.25;
+    const aBase = ax => ax === top ? 0.98 : ax >= 4 ? 0.86 : (n >= 6 ? 0.5 : 0.82);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = 'lighter';
+    for (const it of arr) {
+      const ax = it.e.axis, col = ND_COLORS[ax], w = wFor(ax);
+      const dk = clamp((it.z + 2.2) / 4.4, 0, 1);
+      const a = alpha * aBase(ax) * (0.42 + 0.58 * dk);
+      ctx.beginPath(); ctx.moveTo(it.a.x, it.a.y); ctx.lineTo(it.b.x, it.b.y);
+      ctx.strokeStyle = rgba(col, a * (ax === top ? 0.22 : 0.10));
+      ctx.lineWidth = w * (ax === top ? 4.4 : 3.2);
+      ctx.stroke();
+      if (n <= 5 || ax === top) {
+        ctx.strokeStyle = rgba(col, a * 0.17);
+        ctx.lineWidth = w * 2.2;
+        ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for (const it of arr) {
+      const ax = it.e.axis, col = ND_COLORS[ax], w = wFor(ax);
+      const dk = clamp((it.z + 2.2) / 4.4, 0, 1);
+      const a = clamp(alpha * aBase(ax) * (0.58 + 0.42 * dk), 0, 1);
+      ctx.beginPath(); ctx.moveTo(it.a.x, it.a.y); ctx.lineTo(it.b.x, it.b.y);
+      ctx.strokeStyle = rgba(mixRgb(col, WHITE, ax === top ? 0.36 : 0.24), a);
+      ctx.lineWidth = w * (0.8 + 0.2 * dk);
+      ctx.stroke();
+    }
+    ctx.restore();
+    const vCol = n === 4 ? mixRgb(AMBER, ROSE, 0.25) : mixRgb(AMBER, ND_COLORS[top], 0.62);
+    const glowR = clamp(unit * 0.12, 5, 13), coreR = clamp(unit * 0.026, 1.5, 3.0);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], dk = clamp((p.z + 2.2) / 4.4, 0, 1), a = alpha * (0.4 + 0.6 * dk);
+      const gr = glowR * (0.75 + 0.35 * dk);
+      if (n <= 5) {
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, gr);
+        g.addColorStop(0, rgba(vCol, 0.42 * a)); g.addColorStop(1, rgba(vCol, 0));
+        ctx.fillStyle = g;
+      } else {
+        ctx.fillStyle = rgba(vCol, 0.16 * a);
+      }
+      ctx.beginPath(); ctx.arc(p.x, p.y, gr, 0, TAU); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], dk = clamp((p.z + 2.2) / 4.4, 0, 1), a = alpha * (0.55 + 0.45 * dk);
+      ctx.fillStyle = rgba(mixRgb(vCol, WHITE, 0.7), a);
+      ctx.beginPath(); ctx.arc(p.x, p.y, coreR * (0.8 + 0.25 * dk), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawScene4(t) {
+    const alpha = easeOutCubic(state.fade);
+    const rect = layout.rect;
+    let dim;
+    if (state.ndAuto) {
+      dim = t < 5.5 ? 5 : t < 11 ? 6 : 7;
+      state.ndDim = dim;
+    } else {
+      dim = state.ndDim;
+    }
+    updateNDUI(dim);
+    const baseUnit = sceneUnit(rect, 0.20) * (0.94 + 0.06 * alpha);
+    const scales = { 4: 0.95, 5: 0.75, 6: 0.60, 7: 0.46 };
+    const unit = baseUnit * scales[dim];
+    if (unit < 6) return;
+    const yaw = cam.yaw + Math.sin(t * 0.18 + 0.4) * 0.07;
+    const pitch = cam.pitch + Math.sin(t * 0.15) * 0.028;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 ${Math.round(Math.min(baseUnit * 2.1, rect.h * 0.5))}px ${SANS}`;
+    ctx.fillStyle = `rgba(255,255,255,${0.03 * alpha})`;
+    ctx.fillText(`${dim}D`, layout.cx, layout.cy + baseUnit * 0.05);
+    ctx.restore();
+    const ringR = Math.min(baseUnit * 2.5, rect.w * 0.46, rect.h * 0.47);
+    drawInstrumentRing(ctx, layout.cx, layout.cy, ringR, alpha * 0.9, t, ND_COLORS[dim - 1], AMBER);
+    drawHypercubeND(ctx, { n: dim, t, unit, alpha, cx: layout.cx, cy: layout.cy, yaw, pitch });
+  }
+
+  /* ============================================================
+     scene 5 — explorer
+     ============================================================ */
+  const S2 = Math.SQRT1_2, S3 = Math.sqrt(3), S6 = Math.sqrt(6);
+  const ANGLE_BASES = {
+    cell: { u: [0, 0, 0, 1], e1: [1, 0, 0, 0], e2: [0, 1, 0, 0], e3: [0, 0, 1, 0] },
+    vertex: { u: [0.5, 0.5, 0.5, 0.5], e1: [0.5, 0.5, -0.5, -0.5], e2: [0.5, -0.5, 0.5, -0.5], e3: [0.5, -0.5, -0.5, 0.5] },
+    face: { u: [S2, S2, 0, 0], e1: [S2, -S2, 0, 0], e2: [0, 0, 1, 0], e3: [0, 0, 0, 1] },
+    edge: { u: [0, 1 / S3, 1 / S3, 1 / S3], e1: [1, 0, 0, 0], e2: [0, S2, -S2, 0], e3: [0, 1 / S6, 1 / S6, -2 / S6] }
+  };
+  const dot4 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+
+  // 3D net of the tesseract: the "Dalí cross" of 8 cubes
+  const NET_GEO = (() => {
+    const cubes = [
+      { c: [1, 0, 0], col: AMBER },
+      { c: [0, 0, 0], col: CYAN },
+      { c: [2, 0, 0], col: CYAN },
+      { c: [1, 1, 0], col: BLUE },
+      { c: [1, -1, 0], col: BLUE },
+      { c: [1, 0, 1], col: VIOLET },
+      { c: [1, 0, -1], col: VIOLET },
+      { c: [3, 0, 0], col: AMBER }
+    ];
+    const verts = [], edges = [], faces = [], vCols = [], eCols = [], fCols = [];
+    for (const cb of cubes) {
+      const base = verts.length;
+      for (let i = 0; i < 8; i++) {
+        verts.push([
+          cb.c[0] - 1.5 + ((i & 1) ? 0.5 : -0.5),
+          cb.c[1] + ((i & 2) ? 0.5 : -0.5),
+          cb.c[2] + ((i & 4) ? 0.5 : -0.5)
+        ]);
+        vCols.push(cb.col);
+      }
+      for (let a = 0; a < 3; a++) for (let i = 0; i < 8; i++) {
+        if (!(i & (1 << a))) { edges.push({ a: base + i, b: base + i + (1 << a), axis: a }); eCols.push(cb.col); }
+      }
+      for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) {
+        for (let i = 0; i < 8; i++) {
+          if ((i & (1 << a)) || (i & (1 << b))) continue;
+          faces.push({ verts: [base + i, base + i + (1 << a), base + i + (1 << a) + (1 << b), base + i + (1 << b)], axes: [a, b] });
+          fCols.push(cb.col);
+        }
+      }
+    }
+    return { verts, edges, faces, vCols, eCols, fCols };
+  })();
+
+  function drawTessNet(ctx, o) {
+    const { unit, alpha, cx, cy, yaw, pitch } = o;
+    const proj = makeProjector(cx, cy, unit, yaw, pitch, 0, 1);
+    const pts = NET_GEO.verts.map(v => proj(v[0], v[1], v[2], 0));
+    drawFaceSet(ctx, NET_GEO.faces, pts, {
+      alpha, faceAlpha: 0.022,
+      colorForFace: f => NET_GEO.fCols[NET_GEO.faces.indexOf(f)]
+    });
+    drawEdgeSet(ctx, NET_GEO.edges, pts, {
+      alpha, edgeAlpha: 0.95, glow: 0.9,
+      colorForEdge: e => NET_GEO.eCols[NET_GEO.edges.indexOf(e)],
+      widthForEdge: () => 1.55, coreWhite: 0.3
+    });
+    drawVertexSet(ctx, pts, {
+      alpha, glowR: clamp(unit * 0.075, 5, 11), coreR: clamp(unit * 0.018, 1.5, 2.7),
+      colorForVertex: i => NET_GEO.vCols[i]
+    });
+  }
+
+  function setCellReadout(idx, mode, cell) {
+    let txt;
+    if (mode === 'cells' && cell) txt = `胞腔 ${idx + 1}/8 · ${cell.label}`;
+    else if (mode === 'net') txt = '展开图 · 8 个立方体';
+    else txt = '16 顶点 · 32 棱 · 24 面 · 8 胞';
+    if (state.cellCache !== txt) {
+      state.cellCache = txt;
+      cellReadout.textContent = txt;
+    }
+  }
+
+  function drawScene5(t) {
+    const alpha = easeOutCubic(state.fade);
+    const rect = layout.rect;
+    const unit = sceneUnit(rect, 0.20) * (0.95 + 0.05 * alpha);
+    if (unit < 8) return;
+    const mode = state.viewMode;
+    const yaw = cam.yaw + Math.sin(t * 0.18 + 0.4) * 0.06;
+    const pitch = cam.pitch + Math.sin(t * 0.15) * 0.025;
+
+    if (mode === 'net') {
+      const netUnit = unit * 1.14;
+      const nyaw = cam.yaw + 0.32 + Math.sin(t * 0.22) * 0.24;
+      const npitch = cam.pitch + 0.06 + Math.sin(t * 0.18) * 0.05;
+      drawTessNet(ctx, { unit: netUnit, alpha, cx: layout.cx, cy: layout.cy, yaw: nyaw, pitch: npitch });
+      setCellReadout(-1, 'net', null);
+      return;
+    }
+
+    const ringR = Math.min(unit * 2.55, rect.w * 0.46, rect.h * 0.47);
+    drawInstrumentRing(ctx, layout.cx, layout.cy, ringR, alpha, t, AMBER, CYAN);
+    const p = state.projBlend;
+    const cellsMode = mode === 'cells';
+    const preset = state.angleMode;
+    let rot = null, map4 = null;
+    if (preset === 'rotate') {
+      rot = [
+        { plane: 'xy', angle: 0.40 + t * 0.46 },
+        { plane: 'zw', angle: 0.50 + t * 0.34 },
+        { plane: 'xw', angle: 0.32 }
+      ];
+    } else {
+      const B = ANGLE_BASES[preset];
+      map4 = v => [dot4(v, B.e1), dot4(v, B.e2), dot4(v, B.e3), dot4(v, B.u)];
+    }
+    const base = drawTesseract(ctx, {
+      cx: layout.cx, cy: layout.cy, unit, yaw, pitch, rot, map4, alpha,
+      p4: p, p3: p,
+      faceAlpha: cellsMode ? 0.012 : 0.03,
+      edgeAlpha: cellsMode ? 0.24 : 0.96,
+      glow: cellsMode ? 0.55 : 1
+    });
+    if (cellsMode) {
+      const cycle = 2.6;
+      const cp = t / cycle;
+      const idx = mod(Math.floor(cp), 8);
+      const local = cp - Math.floor(cp);
+      const hl = smoothstep(0, 0.12, local) * (1 - smoothstep(0.88, 1, local));
+      const cell = TESS.cells[idx];
+      if (hl > 0.01) {
+        const pts = base.pts;
+        drawFaceSet(ctx, cell.faces, pts, {
+          alpha: alpha * hl, faceAlpha: 0.10,
+          colorForFace: () => mixRgb(AMBER, WHITE, 0.1)
+        });
+        drawEdgeSet(ctx, cell.edges, pts, {
+          alpha: alpha * hl, edgeAlpha: 1, glow: 1.5,
+          colorForEdge: () => mixRgb(AMBER, WHITE, 0.15),
+          widthForEdge: () => 2.5, coreWhite: 0.45
+        });
+        drawVertexSet(ctx, pts, {
+          alpha: alpha * hl, glowR: clamp(unit * 0.09, 6, 15), coreR: clamp(unit * 0.021, 2, 3.3),
+          size: 1.15, filter: i => cell.verts.includes(i),
+          colorForVertex: () => AMBER
+        });
+      }
+      setCellReadout(idx, 'cells', cell);
+    } else {
+      setCellReadout(-1, 'wire', null);
+    }
+  }
+
+  /* ============================================================
+     layout & resize
+     ============================================================ */
+  function computeLayout() {
+    const topbarRect = topbar.getBoundingClientRect();
+    const bottomTop = bottombar.getBoundingClientRect().top;
+    const copyRect = copyEl.getBoundingClientRect();
+    const activeUi = stageDock.querySelector('.scene-ui.active');
+    const uiTop = activeUi ? activeUi.getBoundingClientRect().top : null;
+    const wide = W >= 1024 || (H < 560 && W >= 640);
+    if (wide) {
+      const compact = W < 1024 || H < 560;
+      const baseLeft = (W >= 1024 && H >= 560) ? 0.39 : 0.37;
+      const left = Math.max(W * baseLeft, copyRect.right + (compact ? 18 : 26));
+      const rightMargin = Math.max(14, W * (compact ? 0.022 : 0.026));
+      const right = W - rightMargin;
+      const top = topbarRect.bottom + (compact ? 6 : 8);
+      let bottom = bottomTop - (compact ? 8 : 12);
+      if (uiTop !== null) bottom = Math.min(bottom, uiTop - (compact ? 8 : 12));
+      const rect = { x: left, y: top, w: Math.max(180, right - left), h: Math.max(140, bottom - top) };
+      layout = { rect, cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2 };
+      stageDock.style.left = left + 'px';
+      stageDock.style.right = rightMargin + 'px';
+    } else {
+      stageDock.style.left = '';
+      stageDock.style.right = '';
+      const top = Math.min(copyRect.top + copyEl.offsetHeight + 8, H - 200);
+      let bottom = bottomTop - 8;
+      if (uiTop !== null) bottom = Math.min(bottom, uiTop - 10);
+      const rect = { x: 14, y: top, w: Math.max(160, W - 28), h: Math.max(140, bottom - top) };
+      layout = { rect, cx: W / 2, cy: rect.y + rect.h / 2 };
+    }
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    computeLayout();
+  }
+
+  /* ============================================================
+     copy & ledger
+     ============================================================ */
+  let ledgerEls = null;
+  function bindLedger() {
+    const root = document.getElementById('ledger');
+    if (!root) { ledgerEls = null; return; }
+    ledgerEls = {
+      root,
+      dim: document.getElementById('ledgerDim'),
+      name: document.getElementById('ledgerName'),
+      en: document.getElementById('ledgerEn'),
+      steps: Array.from(document.querySelectorAll('#ledgerSteps span')),
+      v: document.getElementById('ledgerV'),
+      e: document.getElementById('ledgerE'),
+      f: document.getElementById('ledgerF'),
+      c: document.getElementById('ledgerC')
+    };
+    state.lastLedgerDim = -1;
+  }
+
+  function setLedgerDim(d) {
+    if (!ledgerEls || state.lastLedgerDim === d) return;
+    state.lastLedgerDim = d;
+    const info = SHAPE_INFO[d];
+    ledgerEls.dim.textContent = info.dim;
+    ledgerEls.name.textContent = info.name;
+    ledgerEls.en.textContent = info.en;
+    ledgerEls.v.textContent = info.v;
+    ledgerEls.e.textContent = info.e;
+    ledgerEls.f.textContent = info.f;
+    ledgerEls.c.textContent = info.c;
+    ledgerEls.steps.forEach(el => el.classList.toggle('active', Number(el.dataset.dim) === d));
+    ledgerEls.root.classList.remove('bump');
+    void ledgerEls.root.offsetWidth;
+    ledgerEls.root.classList.add('bump');
+  }
+
+  let ndLedgerEls = null;
+  function bindNDLedger() {
+    const root = document.getElementById('ndLedger');
+    if (!root) { ndLedgerEls = null; return; }
+    ndLedgerEls = {
+      root,
+      dim: document.getElementById('ndDim'),
+      name: document.getElementById('ndName'),
+      en: document.getElementById('ndEn'),
+      v: document.getElementById('ndV'),
+      e: document.getElementById('ndE'),
+      f: document.getElementById('ndF'),
+      c: document.getElementById('ndC'),
+      h: document.getElementById('ndH')
+    };
+    state.ndUiDim = 0;
+  }
+
+  function updateNDUI(dim) {
+    if (state.ndUiDim === dim) return;
+    state.ndUiDim = dim;
+    if (ndLedgerEls) {
+      const info = ND_INFO[dim];
+      ndLedgerEls.dim.textContent = info.dim;
+      ndLedgerEls.name.textContent = info.name;
+      ndLedgerEls.en.textContent = info.en;
+      ndLedgerEls.v.textContent = info.counts[0];
+      ndLedgerEls.e.textContent = info.counts[1];
+      ndLedgerEls.f.textContent = info.counts[2];
+      ndLedgerEls.c.textContent = info.counts[3];
+      ndLedgerEls.h.textContent = info.counts[4];
+      ndLedgerEls.root.classList.remove('bump');
+      void ndLedgerEls.root.offsetWidth;
+      ndLedgerEls.root.classList.add('bump');
+    }
+    document.querySelectorAll('.nd-hud .segmented button').forEach(b => b.classList.toggle('active', Number(b.dataset.val) === dim));
+  }
+
+  function renderCopy(index) {
+    const s = SCENES[index];
+    eyebrowText.textContent = s.eyebrow;
+    titleEl.innerHTML = s.title;
+    leadEl.innerHTML = s.lead;
+    factsEl.innerHTML = s.facts || '';
+    factsEl.style.display = s.facts ? '' : 'none';
+    asideEl.innerHTML = s.aside || '';
+    asideEl.style.display = s.aside ? '' : 'none';
+    copyInner.style.animation = 'none';
+    void copyInner.offsetWidth;
+    copyInner.style.animation = '';
+    if (s.key === 'rise') bindLedger(); else ledgerEls = null;
+    if (s.key === 'higher') bindNDLedger(); else ndLedgerEls = null;
+  }
+
+  /* ============================================================
+     UI state / navigation
+     ============================================================ */
+  function syncSegmentedUI() {
+    document.querySelectorAll('.segmented').forEach(group => {
+      const ctrl = group.dataset.control;
+      let val = '';
+      if (ctrl === 'rot-mode') val = state.rotMode;
+      else if (ctrl === 'projection') val = state.projection;
+      else if (ctrl === 'view') val = state.viewMode;
+      else if (ctrl === 'angle') val = state.angleMode;
+      else if (ctrl === 'slice-mode') val = state.sliceMode;
+      if (!val) return;
+      group.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.val === val));
+    });
+  }
+
+  function updateStatusUI() {
+    document.body.classList.toggle('paused', !state.playing);
+    statusText.textContent = !state.playing ? '已暂停' : state.manualHold ? '自由探索' : '自动播放';
+    playBtn.setAttribute('aria-label', state.playing ? '暂停动画' : '播放动画');
+    playBtn.title = state.playing ? '暂停 / 播放（空格）' : '播放（空格）';
+  }
+
+  function goToScene(index, opts = {}) {
+    const n = SCENES.length;
+    index = mod(index, n);
+    state.scene = index;
+    state.sceneTime = 0;
+    state.fade = 0;
+    state.manualHold = false;
+    state.cellCache = null;
+    state.rotBlend = state.rotMode === 'double' ? 1 : 0;
+    state.projBlend = state.projection === 'perspective' ? 1 : 0;
+    const s = SCENES[index];
+    cam.tyaw = s.cam.yaw;
+    cam.tpitch = s.cam.pitch;
+    if (opts.snapCam) { cam.yaw = cam.tyaw; cam.pitch = cam.tpitch; }
+
+    document.documentElement.style.setProperty('--accent', s.accent);
+    document.documentElement.style.setProperty('--accent-rgb', s.accentStr);
+
+    renderCopy(index);
+    if (index === 0) setLedgerDim(0);
+    if (index === 4) { state.ndAuto = true; state.ndDim = 5; updateNDUI(5); }
+
+    chapterNav.querySelectorAll('button').forEach(b => {
+      const on = Number(b.dataset.scene) === index;
+      b.classList.toggle('active', on);
+      if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    stageDock.querySelectorAll('.scene-ui').forEach(el => el.classList.toggle('active', Number(el.dataset.scene) === index));
+    segFills.forEach((f, i) => f.el.classList.toggle('active', i === index));
+    nowIndex.textContent = String(index).padStart(2, '0');
+    nowName.textContent = s.nav;
+    updateStatusUI();
+    computeLayout();
+    requestAnimationFrame(computeLayout);
+    setTimeout(computeLayout, 680);
+  }
+
+  function updateProgress() {
+    const cur = state.scene;
+    for (let i = 0; i < segFills.length; i++) {
+      let p = 0;
+      if (i < cur) p = 1;
+      else if (i === cur) p = clamp(state.sceneTime / SCENES[i].duration, 0, 1);
+      const pct = (p * 100).toFixed(2) + '%';
+      if (segFills[i].last !== pct) {
+        segFills[i].last = pct;
+        segFills[i].el.style.width = pct;
+      }
+    }
+  }
+
+  function togglePlay() {
+    state.playing = !state.playing;
+    updateStatusUI();
+  }
+  function replay() {
+    state.playing = true;
+    goToScene(0);
+  }
+
+  /* ============================================================
+     events
+     ============================================================ */
+  // build progress segments
+  SCENES.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'seg';
+    b.style.flex = String(s.duration);
+    b.title = `${String(i).padStart(2, '0')} · ${s.nav}`;
+    b.setAttribute('aria-label', `跳到第 ${i + 1} 章：${s.nav}`);
+    const fill = document.createElement('span');
+    fill.className = 'seg-fill';
+    b.appendChild(fill);
+    b.addEventListener('click', () => goToScene(i));
+    progressEl.appendChild(b);
+    segFills.push({ el: fill, last: null });
+  });
+
+  chapterNav.querySelectorAll('button').forEach(b => b.addEventListener('click', () => goToScene(Number(b.dataset.scene))));
+  playBtn.addEventListener('click', togglePlay);
+  prevBtn.addEventListener('click', () => goToScene(state.scene - 1));
+  nextBtn.addEventListener('click', () => goToScene(state.scene + 1));
+  replayBtn.addEventListener('click', replay);
+
+  document.querySelectorAll('.segmented').forEach(group => {
+    group.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (!btn || !group.contains(btn)) return;
+      const control = group.dataset.control, val = btn.dataset.val;
+      group.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === btn));
+      if (control === 'rot-mode') state.rotMode = val;
+      else if (control === 'projection') state.projection = val;
+      else if (control === 'view') state.viewMode = val;
+      else if (control === 'angle') state.angleMode = val;
+      else if (control === 'slice-mode') state.sliceMode = val;
+      else if (control === 'nd-dim') { state.ndAuto = false; state.ndDim = Number(val); updateNDUI(state.ndDim); }
+      if (state.scene === 2 || state.scene === 4 || state.scene === 5) { state.manualHold = true; updateStatusUI(); }
+    });
+  });
+
+  // pointer drag camera
+  let dragging = false, lastX = 0, lastY = 0, activePointer = null;
+  canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragging = true;
+    activePointer = e.pointerId;
+    lastX = e.clientX; lastY = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    document.body.classList.add('dragging');
+    if (state.scene === 2 || state.scene === 4 || state.scene === 5) { state.manualHold = true; updateStatusUI(); }
+    if (viewHint) viewHint.style.opacity = '0.35';
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging || e.pointerId !== activePointer) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    cam.tyaw += dx * 0.0072;
+    cam.tpitch = clamp(cam.tpitch + dy * 0.0056, -1.2, 1.2);
+  });
+  function endDrag(e) {
+    if (e && activePointer !== null && e.pointerId !== activePointer) return;
+    dragging = false;
+    activePointer = null;
+    document.body.classList.remove('dragging');
+  }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('lostpointercapture', endDrag);
+
+  // blur mouse-clicked buttons so Space always controls playback afterwards
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button');
+    if (b && e.detail > 0) b.blur();
+  });
+
+  window.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+      if (e.code === 'Space') return;
+    }
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); goToScene(state.scene + 1); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); goToScene(state.scene - 1); }
+    else if (e.code === 'KeyR') { replay(); }
+    else if (e.key >= '1' && e.key <= '6') { goToScene(Number(e.key) - 1); }
+  });
+
+  window.addEventListener('resize', () => { resize(); });
+
+  /* ============================================================
+     main loop
+     ============================================================ */
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    drawStars();
+    drawStageGlow();
+    const rect = layout.rect;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rect.x - 2, rect.y - 2, rect.w + 4, rect.h + 4);
+    ctx.clip();
+    switch (state.scene) {
+      case 0: drawScene0(state.sceneTime); break;
+      case 1: drawScene1(state.sceneTime); break;
+      case 2: drawScene2(state.sceneTime); break;
+      case 3: drawScene3(state.sceneTime); break;
+      case 4: drawScene4(state.sceneTime); break;
+      case 5: drawScene5(state.sceneTime); break;
+    }
+    ctx.restore();
+  }
+
+  let lastNow = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+    lastNow = now;
+    state.clock += dt;
+    state.fade = Math.min(1, state.fade + dt * 3.0);
+
+    const kc = 1 - Math.exp(-dt * 7);
+    cam.yaw += (cam.tyaw - cam.yaw) * kc;
+    cam.pitch += (cam.tpitch - cam.pitch) * kc;
+
+    const kb = 1 - Math.exp(-dt * 7);
+    const rotTarget = state.rotMode === 'double' ? 1 : 0;
+    state.rotBlend += (rotTarget - state.rotBlend) * kb;
+    if (Math.abs(rotTarget - state.rotBlend) < 0.01) state.rotBlend = rotTarget;
+    const projTarget = state.projection === 'perspective' ? 1 : 0;
+    state.projBlend += (projTarget - state.projBlend) * kb;
+    if (Math.abs(projTarget - state.projBlend) < 0.01) state.projBlend = projTarget;
+
+    if (state.playing) {
+      state.sceneTime += dt;
+      const dur = SCENES[state.scene].duration;
+      if (state.sceneTime >= dur) {
+        if (!state.manualHold) {
+          goToScene((state.scene + 1) % SCENES.length);
+        }
+      }
+    }
+
+    updateProgress();
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  /* ============================================================
+     boot
+     ============================================================ */
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('rot') === 'single') state.rotMode = 'single';
+  if (qp.get('proj') === 'ortho') state.projection = 'ortho';
+  if (qp.get('view') === 'cells' || qp.get('view') === 'net') state.viewMode = qp.get('view');
+  if (qp.get('slice') === 'tess') state.sliceMode = 'tess';
+  if (qp.get('angle') && ANGLE_BASES[qp.get('angle')]) state.angleMode = qp.get('angle');
+  if (qp.has('paused')) state.playing = false;
+  const qSceneRaw = parseInt(qp.get('scene'), 10);
+  const startScene = clamp(Number.isFinite(qSceneRaw) ? qSceneRaw : 0, 0, SCENES.length - 1);
+  const qTime = parseFloat(qp.get('t'));
+  const startTime = Number.isFinite(qTime) ? Math.max(0, qTime) : 0;
+
+  syncSegmentedUI();
+  resize();
+  goToScene(startScene, { snapCam: true });
+  const qNd = parseInt(qp.get('nd'), 10);
+  if (Number.isFinite(qNd) && qNd >= 4 && qNd <= 7) { state.ndAuto = false; state.ndDim = clamp(qNd, 4, 7); state.ndUiDim = 0; updateNDUI(state.ndDim); }
+  if (startTime > 0) state.sceneTime = startTime;
+  updateStatusUI();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

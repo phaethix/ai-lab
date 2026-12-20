@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>示例指南 · 一次看得见的演示</title>
+<meta name="description" content="Visual Atlas 指南模板：单文件、零依赖的交互式可视化指南骨架，含 2 个演示场景。">
+<style>
+  :root{
+    --bg:#05070f;
+    --ink:#f2f5ff;
+    --muted:#98a3c4;
+    --dim:#6f7a9c;
+    --line:rgba(255,255,255,.10);
+    --glass:rgba(9,14,29,.72);
+    --accent:#ffc857;
+    --accent-rgb:255,200,87;
+    --cyan:#5ee0ff;
+    --mint:#72f1d0;
+    --amber:#ffb454;
+    --rose:#ff8f6b;
+    --violet:#a78bfa;
+    --font-sans:"Bahnschrift","Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+    --font-mono:"Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{
+    position:relative;
+    background:
+      radial-gradient(1200px 820px at 72% 42%, rgba(52,60,140,.30), transparent 64%),
+      radial-gradient(900px 700px at 12% 92%, rgba(255,170,80,.07), transparent 62%),
+      radial-gradient(700px 600px at 96% 88%, rgba(120,86,255,.10), transparent 60%),
+      linear-gradient(155deg,#05070f 0%,#080b19 46%,#05070f 100%);
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  ::selection{background:rgba(var(--accent-rgb),.3);color:#fff}
+
+  /* ---------- ambient background ---------- */
+  .bg-aurora{position:fixed;inset:-15%;z-index:0;pointer-events:none;filter:blur(50px);opacity:.95}
+  .bg-aurora::before,.bg-aurora::after{content:"";position:absolute;border-radius:50%}
+  .bg-aurora::before{width:58vw;height:58vw;right:-8vw;top:2vh;background:radial-gradient(circle at 50% 50%,rgba(66,98,226,.22),rgba(66,98,226,0) 65%);animation:driftA 24s ease-in-out infinite alternate}
+  .bg-aurora::after{width:48vw;height:48vw;left:24vw;bottom:-24vh;background:radial-gradient(circle,rgba(255,170,80,.11),rgba(255,170,80,0) 65%);animation:driftB 28s ease-in-out infinite alternate}
+  @keyframes driftA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-4vw,3vh,0) scale(1.08)}}
+  @keyframes driftB{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(4vw,-4vh,0) scale(1.06)}}
+  .bg-grid{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1.2px);
+    background-size:34px 34px;
+    -webkit-mask-image:radial-gradient(ellipse 70% 72% at 68% 48%,#000 0%,rgba(0,0,0,.55) 48%,transparent 82%);
+    mask-image:radial-gradient(ellipse 70% 72% at 68% 48%,#000 0%,rgba(0,0,0,.55) 48%,transparent 82%);
+  }
+  .grain{
+    position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.055;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+  }
+  #stage{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:block}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:fixed;top:0;left:0;right:0;height:74px;padding:0 clamp(20px,3vw,44px);
+    display:flex;align-items:center;justify-content:space-between;gap:24px;z-index:30;
+  }
+  .topbar::after{
+    content:"";position:absolute;left:clamp(20px,3vw,44px);right:clamp(20px,3vw,44px);bottom:0;height:1px;
+    background:linear-gradient(90deg,rgba(255,255,255,.13),rgba(255,255,255,.035) 62%,transparent);
+  }
+  .brand{display:flex;align-items:center;gap:11px;min-width:max-content;user-select:none;text-decoration:none;color:inherit}
+  .brand-mark{width:35px;height:35px;color:#e9eeff;flex:none;filter:drop-shadow(0 0 10px rgba(var(--accent-rgb),.24))}
+  .brand-text{display:flex;flex-direction:column;line-height:1.1}
+  .brand-text strong{font-size:15px;letter-spacing:.14em;font-weight:700;color:#f2f5ff}
+  .brand-text span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.16em;color:var(--dim);margin-top:4px}
+  .chapter-nav{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;
+    background:rgba(10,15,30,.46);border:1px solid rgba(255,255,255,.065);
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  }
+  .chapter-nav button{
+    display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;
+    color:var(--muted);font-size:12.5px;letter-spacing:.04em;white-space:nowrap;
+    transition:color .25s ease,background .25s ease,box-shadow .25s ease;
+  }
+  .chapter-nav button i{font-style:normal;font-family:var(--font-mono);font-size:9.5px;opacity:.58;letter-spacing:.02em}
+  .chapter-nav button:hover{color:var(--ink);background:rgba(255,255,255,.045)}
+  .chapter-nav button.active{
+    color:#f6f8ff;font-weight:700;
+    background:rgba(var(--accent-rgb),.15);
+    box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.38),0 0 22px rgba(var(--accent-rgb),.08);
+  }
+  .chapter-nav button.active i{opacity:1;color:var(--accent)}
+  .top-actions{display:flex;align-items:center;gap:13px;margin-left:auto}
+  .status-pill{display:flex;align-items:center;gap:7px;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.14em;color:var(--dim);white-space:nowrap}
+  .status-pill i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:blink 2.6s ease-in-out infinite}
+  .paused .status-pill i{animation:none;background:#77809c;box-shadow:none}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+  .icon-btn{
+    width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;
+    color:var(--muted);background:rgba(10,15,30,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+    transition:color .25s ease,border-color .25s ease,transform .35s ease,background .25s ease;
+  }
+  .icon-btn:hover{color:var(--ink);border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.06);transform:rotate(-35deg)}
+  .icon-btn svg{width:16px;height:16px;display:block}
+
+  /* ---------- copy ---------- */
+  .copy{
+    position:fixed;left:clamp(24px,4.6vw,84px);top:50%;transform:translateY(-47%);
+    width:min(37vw,570px);z-index:10;pointer-events:none;
+  }
+  .copy-inner{animation:copyIn .62s cubic-bezier(.2,.75,.2,1) both}
+  @keyframes copyIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .eyebrow{
+    display:flex;align-items:center;gap:12px;font-family:var(--font-mono);font-size:10.5px;
+    letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-weight:600;
+  }
+  .eyebrow::before{content:"";width:30px;height:1px;background:currentColor;opacity:.75;flex:none}
+  .title{
+    margin:16px 0 18px;font-size:clamp(24px,2.4vw,36px);line-height:1.15;letter-spacing:-.035em;
+    font-weight:800;color:#f5f7ff;white-space:nowrap;
+  }
+  .title .hl{
+    display:inline-block;padding-bottom:.06em;
+    background:linear-gradient(100deg,#ffffff 0%,var(--accent) 72%,rgba(var(--accent-rgb),.82) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lead{color:#a9b3d2;font-size:clamp(14px,1.08vw,15.8px);line-height:1.9;letter-spacing:.01em;text-wrap:pretty}
+  .lead .key{color:#eef2ff;font-weight:600}
+  .aside{
+    margin-top:20px;padding-left:14px;border-left:1px solid rgba(var(--accent-rgb),.55);
+    color:#7e89ab;font-size:12.5px;line-height:1.75;max-width:36em;
+  }
+  .facts{margin-top:22px}
+
+  /* ---------- facts: stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .stats.three{grid-template-columns:repeat(3,1fr)}
+  .stat{min-width:0;padding-top:11px;border-top:1px solid rgba(255,255,255,.13)}
+  .stat b{display:block;font-family:var(--font-mono);font-weight:600;font-size:clamp(15px,1.42vw,21px);line-height:1.1;color:#f3f6ff;letter-spacing:-.03em;white-space:nowrap}
+  .stats.four .stat b{font-size:clamp(14px,1.28vw,19px)}
+  .stat span{display:block;margin-top:7px;font-size:10.5px;color:var(--dim);letter-spacing:.06em;white-space:nowrap}
+  .stat.w b{color:var(--accent)}
+  .stat.w span{color:rgba(var(--accent-rgb),.72)}
+  .formula-card{
+    margin-top:13px;padding:12px 15px;border:1px solid rgba(255,255,255,.09);border-radius:14px;
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  }
+  .formula-main{font-family:var(--font-mono);font-size:clamp(13px,1.15vw,16.5px);font-weight:600;color:#f3f6ff;letter-spacing:-.01em;line-height:1.35}
+  .formula-main .dim{color:var(--dim);font-weight:400}
+  .formula-sub{margin-top:6px;font-size:11px;line-height:1.65;color:#8792b4;letter-spacing:.01em}
+  .formula-sub b{color:var(--accent);font-family:var(--font-mono);font-weight:600}
+  .fact-card{
+    padding:6px 15px;border:1px solid rgba(255,255,255,.09);border-radius:14px;
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  }
+  .fact-row{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:11.5px;color:var(--dim);letter-spacing:.02em}
+  .fact-row:last-child{border-bottom:0}
+  .fact-row b{font-family:var(--font-mono);font-weight:600;color:#e9eeff;font-size:11.5px;white-space:nowrap}
+  .fact-row.hl b{color:var(--accent)}
+
+  /* ---------- stage dock & HUD ---------- */
+  .stage-dock{position:fixed;left:42%;right:2.6%;bottom:92px;height:0;z-index:20;pointer-events:none}
+  .scene-ui{
+    position:absolute;left:50%;bottom:0;transform:translate(-50%,10px);
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .35s ease,transform .35s cubic-bezier(.2,.8,.2,1),visibility .35s;
+  }
+  .scene-ui.active{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+  .hud{
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px 14px;
+    padding:10px 16px;border-radius:16px;max-width:100%;white-space:normal;
+    background:var(--glass);border:1px solid rgba(255,255,255,.09);
+    box-shadow:0 18px 50px rgba(0,0,0,.36),inset 0 1px 0 rgba(255,255,255,.055);
+    -webkit-backdrop-filter:blur(18px) saturate(130%);backdrop-filter:blur(18px) saturate(130%);
+  }
+  .ctrl-group{display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .ctrl-label{font-size:10.5px;color:var(--dim);letter-spacing:.08em;white-space:nowrap}
+  .range-wrap{display:flex;align-items:center;gap:9px}
+  .range{
+    -webkit-appearance:none;appearance:none;width:150px;height:22px;background:transparent;cursor:pointer;--p:50%;flex:none;
+  }
+  .range::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--p),rgba(255,255,255,.15) var(--p))}
+  .range::-webkit-slider-thumb{
+    -webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--accent);
+    margin-top:-6px;box-shadow:0 0 12px rgba(var(--accent-rgb),.6),0 1px 4px rgba(0,0,0,.4);
+  }
+  .range::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.15)}
+  .range::-moz-range-progress{height:4px;border-radius:4px;background:var(--accent)}
+  .range::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 0 12px rgba(var(--accent-rgb),.6)}
+  .range-val{font-family:var(--font-mono);font-size:12px;font-weight:600;color:var(--accent);min-width:54px;text-align:right;white-space:nowrap;letter-spacing:-.01em}
+  .segmented{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.06);gap:2px;flex:none}
+  .segmented button{padding:6px 11px;border-radius:999px;font-size:11.5px;color:var(--muted);transition:color .22s ease,background .22s ease;white-space:nowrap}
+  .segmented button:hover{color:var(--ink)}
+  .segmented button.active{color:#07101c;background:#eef2ff;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+
+  /* ---------- bottom bar ---------- */
+  .bottombar{
+    position:fixed;left:0;right:0;bottom:0;height:78px;padding:0 clamp(20px,3vw,44px);z-index:30;
+    display:flex;align-items:center;gap:24px;
+    background:linear-gradient(0deg,rgba(5,7,15,.94),rgba(5,7,15,0));
+  }
+  .bottombar::before{
+    content:"";position:absolute;top:0;left:clamp(20px,3vw,44px);right:clamp(20px,3vw,44px);height:1px;
+    background:linear-gradient(90deg,rgba(255,255,255,.085),rgba(255,255,255,.03) 70%,transparent);
+  }
+  .transport{display:flex;align-items:center;gap:12px;min-width:160px}
+  .play-btn{
+    width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);
+    display:grid;place-items:center;transition:background .25s ease,color .25s ease,border-color .25s ease,transform .2s ease;flex:none;
+  }
+  .play-btn:hover{background:var(--accent);color:#07101c;border-color:var(--accent);transform:scale(1.04)}
+  .play-btn svg{width:14px;height:14px;display:block}
+  .play-btn .ico-play{display:none}
+  .paused .play-btn .ico-play{display:block}
+  .paused .play-btn .ico-pause{display:none}
+  .now{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+  .now-index{font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:.08em}
+  .now-name{font-size:12.5px;color:var(--ink);font-weight:600;letter-spacing:.04em}
+  .progress{flex:1;display:flex;gap:8px;align-items:center;max-width:720px;margin:0 auto;min-width:0}
+  .seg{position:relative;height:28px;flex:1;padding:0;min-width:14px}
+  .seg::before{content:"";position:absolute;left:0;right:0;top:13px;height:2px;border-radius:2px;background:rgba(255,255,255,.14);transition:background .2s ease}
+  .seg:hover::before{background:rgba(255,255,255,.27)}
+  .seg.active::before{background:rgba(255,255,255,.2)}
+  .seg-fill{position:absolute;left:0;top:13px;height:2px;width:0%;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.6),var(--accent));pointer-events:none}
+  .seg.active .seg-fill{box-shadow:0 0 10px rgba(var(--accent-rgb),.65)}
+  .nav-arrows{display:flex;gap:8px;min-width:160px;justify-content:flex-end}
+  .arrow-btn{
+    width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;
+    color:var(--muted);transition:color .25s ease,border-color .25s ease,background .25s ease;flex:none;
+  }
+  .arrow-btn:hover{color:var(--ink);border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.05)}
+  .arrow-btn svg{width:15px;height:15px;display:block}
+
+  /* ---------- responsive ---------- */
+  @media (min-width:1024px) and (max-height:820px){
+    .copy{top:90px;transform:none}
+    .title{margin:12px 0 13px}
+    .lead{font-size:14.2px;line-height:1.76}
+    .facts{margin-top:16px}
+    .aside{margin-top:13px;font-size:12px;line-height:1.65}
+    .formula-card{margin-top:10px;padding:10px 13px}
+    .formula-sub{font-size:10.5px;margin-top:4px}
+    .fact-row{padding:6px 0}
+  }
+  @media (max-width:1180px){
+    .status-pill{display:none}
+  }
+  @media (max-width:1023px){
+    .chapter-nav{display:none}
+    .topbar{height:60px;padding:0 18px}
+    .topbar::after{left:18px;right:18px}
+    .brand-mark{width:29px;height:29px}
+    .brand-text strong{font-size:13.5px;letter-spacing:.12em}
+    .brand-text span{display:none}
+    .icon-btn{width:34px;height:34px}
+    .icon-btn svg{width:14px;height:14px}
+    .copy{left:18px;right:18px;width:auto;top:70px;transform:none;max-width:none}
+    .eyebrow{font-size:9.5px;letter-spacing:.15em;gap:9px}
+    .eyebrow::before{width:22px}
+    .title{font-size:clamp(17px,5.7vw,34px);margin:8px 0 8px;line-height:1.15}
+    .lead{font-size:12.9px;line-height:1.66}
+    .aside{display:none}
+    .facts{margin-top:10px}
+    .stats{gap:6px}
+    .stat{padding-top:7px}
+    .stat b{font-size:clamp(13px,3.8vw,20px)}
+    .stats.four .stat b{font-size:clamp(12px,3.45vw,18px)}
+    .stat span{font-size:9px;margin-top:4px;letter-spacing:.02em}
+    .formula-card{margin-top:8px;padding:8px 11px;border-radius:12px}
+    .formula-main{font-size:12px}
+    .formula-sub{font-size:9.8px;line-height:1.55;margin-top:4px}
+    .fact-card{padding:3px 11px;border-radius:12px}
+    .fact-row{padding:5px 0;font-size:9.8px;gap:8px}
+    .fact-row b{font-size:9.8px}
+    .stage-dock{left:14px;right:14px;bottom:74px}
+    .hud{padding:7px 10px;gap:6px 10px;border-radius:14px}
+    .ctrl-label{display:none}
+    .range{width:104px}
+    .range-val{font-size:11px;min-width:48px}
+    .segmented button{padding:5px 9px;font-size:10.5px}
+    .bottombar{height:66px;padding:0 16px;gap:11px}
+    .bottombar::before{left:16px;right:16px}
+    .transport{min-width:0;gap:8px}
+    .now{display:none}
+    .play-btn{width:36px;height:36px}
+    .progress{gap:5px}
+    .nav-arrows{min-width:0;gap:6px}
+    .arrow-btn{width:34px;height:34px}
+  }
+  @media (max-width:380px){
+    .copy{left:16px;right:16px}
+    .lead{font-size:12.4px;line-height:1.62}
+  }
+  @media (max-width:1023px) and (max-height:700px){
+    .copy{top:64px}
+    .title{margin:7px 0 7px}
+    .lead{font-size:12px;line-height:1.56}
+    .formula-card{display:none}
+    .facts{margin-top:7px}
+    .fact-row:nth-child(n+4){display:none}
+  }
+  /* short, wide viewports (landscape phones / short desktop windows): compact side-by-side layout */
+  @media (max-height:560px) and (min-width:640px){
+    .topbar{height:52px;padding:0 18px}
+    .topbar::after{left:18px;right:18px}
+    .brand-mark{width:28px;height:28px}
+    .brand-text strong{font-size:13px}
+    .brand-text span{display:none}
+    .icon-btn{width:32px;height:32px}
+    .status-pill{display:none}
+    .copy{left:clamp(18px,3vw,40px);right:auto;top:62px;width:min(38vw,340px);transform:none;max-width:none}
+    .eyebrow{font-size:9.5px;letter-spacing:.14em}
+    .eyebrow::before{width:20px}
+    .title{font-size:clamp(16.5px,2.5vw,23px);margin:7px 0 8px;line-height:1.15}
+    .lead{font-size:11.8px;line-height:1.58}
+    .facts{display:none !important}
+    .aside{display:none}
+    .stage-dock{left:37%;right:2.2%;bottom:62px}
+    .bottombar{height:56px;padding:0 18px;gap:14px}
+    .bottombar::before{left:18px;right:18px}
+    .transport{min-width:0}
+    .now{display:none}
+    .play-btn{width:34px;height:34px}
+    .progress{gap:6px}
+    .nav-arrows{min-width:0;gap:6px}
+    .arrow-btn{width:32px;height:32px}
+    .hud{padding:6px 10px;gap:6px 10px}
+    .range{width:110px}
+  }
+</style>
+</head>
+<body>
+<div class="bg-aurora" aria-hidden="true"></div>
+<div class="bg-grid" aria-hidden="true"></div>
+<canvas id="stage" aria-label="示例交互动画"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <a class="brand" href="../../" title="返回 Visual Atlas">
+    <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="12" stroke="currentColor" stroke-width="1.5" opacity=".5"/>
+      <ellipse cx="20" cy="20" rx="17" ry="6.5" stroke="currentColor" stroke-width="1.3" opacity=".45" transform="rotate(-28 20 20)"/>
+      <path d="M20 8v24" stroke="currentColor" stroke-width="1.4" opacity=".55"/>
+      <circle cx="20" cy="20" r="3" fill="var(--accent)"/>
+      <circle cx="33" cy="12" r="2" fill="var(--accent)" opacity=".8"/>
+    </svg>
+    <div class="brand-text"><strong>示例指南</strong><span>DEMO · FIELD GUIDE</span></div>
+  </a>
+
+  <!-- one button per chapter; data-scene must be 0..n-1 and match the order of SCENES -->
+  <nav class="chapter-nav" id="chapterNav" aria-label="章节导航">
+    <button type="button" data-scene="0"><i>00</i><span>示例 A</span></button>
+    <button type="button" data-scene="1"><i>01</i><span>示例 B</span></button>
+  </nav>
+
+  <div class="top-actions">
+    <span class="status-pill"><i></i><span id="statusText">自动播放</span></span>
+    <button type="button" class="icon-btn" id="replayBtn" aria-label="从头重播" title="从头重播（R）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<section class="copy" id="copy">
+  <div class="copy-inner" id="copyInner">
+    <p class="eyebrow"><span id="eyebrowText"></span></p>
+    <h1 class="title" id="title"></h1>
+    <p class="lead" id="lead"></p>
+    <div class="facts" id="facts"></div>
+    <p class="aside" id="aside"></p>
+  </div>
+</section>
+
+<div class="stage-dock" id="stageDock">
+  <!-- scene 0 HUD: one slider = one manipulable parameter -->
+  <div class="scene-ui hud" data-scene="0">
+    <span class="ctrl-label">速率 v</span>
+    <div class="range-wrap">
+      <input type="range" class="range" data-control="rate0" min="0.05" max="0.95" step="0.01" value="0.50" aria-label="速率">
+      <output class="range-val" id="out0">0.50</output>
+    </div>
+  </div>
+  <!-- scene 1 HUD: segmented control; remove this block entirely for a HUD-less scene -->
+  <div class="scene-ui hud" data-scene="1">
+    <span class="ctrl-label">模式</span>
+    <div class="segmented" data-control="mode1" role="group" aria-label="模式">
+      <button type="button" data-val="a" class="active">模式 A</button>
+      <button type="button" data-val="b">模式 B</button>
+    </div>
+  </div>
+</div>
+
+<footer class="bottombar">
+  <div class="transport">
+    <button type="button" class="play-btn" id="playBtn" aria-label="暂停动画" title="暂停 / 播放（空格）">
+      <svg class="ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>
+      <svg class="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4c0 .9 1 1.4 1.7.9l10.6-7.2c.6-.4.6-1.4 0-1.8L8.7 3.9C8 3.4 7 3.9 7 4.8z"/></svg>
+    </button>
+    <div class="now"><span class="now-index" id="nowIndex">00</span><span class="now-name" id="nowName">示例 A</span></div>
+  </div>
+  <div class="progress" id="progress" aria-label="播放进度"></div>
+  <div class="nav-arrows">
+    <button type="button" class="arrow-btn" id="prevBtn" aria-label="上一章" title="上一章（←）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></svg>
+    </button>
+    <button type="button" class="arrow-btn" id="nextBtn" aria-label="下一章" title="下一章（→）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+    </button>
+  </div>
+</footer>
+
+<script>
+(() => {
+  'use strict';
+  /* ============================================================
+     Visual Atlas guide template
+     ------------------------------------------------------------
+     Copy to guides/<slug>/index.html, then rewrite ONLY:
+       1. <title>, meta description, brand text, brand mark
+       2. the chapter-nav buttons and the .scene-ui HUD blocks
+       3. SCENES[] (copy, facts, accent, duration)
+       4. drawSceneN(c, t, b) and the eff*() functions
+     Keep the engine below intact — it implements the shared contract
+     (keyboard, progress, manualHold, URL deep links, layout, a11y).
+     ============================================================ */
+
+  /* ---------- constants & helpers ---------- */
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mod = (n, m) => ((n % m) + m) % m;
+  const tri = p => { p = mod(p, 2); return p < 1 ? p : 2 - p; };
+  const easeOutCubic = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOutCubic = t => { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+
+  const FONT_SANS = '"Bahnschrift","Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif';
+  const FONT_MONO = '"Cascadia Code","Consolas","Liberation Mono",monospace';
+  const C = {
+    gold: '#ffc857', cyan: '#5ee0ff', mint: '#72f1d0', amber: '#ffb454', rose: '#ff8f6b',
+    violet: '#a78bfa', white: '#f3f6ff', dim: '#8792b4', blue: '#6f8cff', red: '#ff6b6b', green: '#7ee787'
+  };
+  const hexRgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const rgba = (hex, a) => { const [r, g, b] = hexRgb(hex); return `rgba(${r},${g},${b},${a})`; };
+  const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  const sup = n => String(n).split('').map(ch => SUP[ch] || ch).join('');
+  function sci(x, d = 2) {
+    if (!(x > 0)) return '0';
+    let e = Math.floor(Math.log10(x)), m = x / Math.pow(10, e);
+    if (m >= 9.995) { m /= 10; e += 1; }
+    return m.toFixed(d) + '×10' + sup(e);
+  }
+
+  /* ---------- chapters: copy for every scene ---------- */
+  const SCENES = [
+    {
+      key: 'demo-a', nav: '示例 A', eyebrow: '00 · 示例领域 · 可调参数',
+      accent: '#ffc857',
+      title: '一个旋钮，<span class="hl">看它怎么转</span>',
+      lead: '这一幕演示「参数 → 结果」：拖动下方滑块改变速率 v，指针转动的快慢、圈数和右侧读数同步变化。写自己的主题时保留这个句式——<span class="key">先给现象，再给数字</span>。',
+      facts: `
+        <div class="stats three">
+          <div class="stat"><b id="f0Rate">0.50</b><span>速率 v（滑块）</span></div>
+          <div class="stat"><b id="f0Speed">3.14</b><span>角速度 ω（rad/s）</span></div>
+          <div class="stat w"><b id="f0Turn">2.00 s</b><span>转一圈需要</span></div>
+        </div>
+        <div class="formula-card">
+          <div class="formula-main">ω = 2π·v　　<span class="dim">T = 1 / v</span></div>
+          <div class="formula-sub">公式卡写法：主公式一行，下面用 2–3 个锚点数值帮读者校准直觉（v = 0.25 → T = 4.00 s；v = 0.95 → T = 1.05 s）。</div>
+        </div>`,
+      aside: '每个场景只讲一件事，并且只留一个可以亲手调的旋钮。',
+      duration: 12
+    },
+    {
+      key: 'demo-b', nav: '示例 B', eyebrow: '01 · 示例领域 · 两种模式',
+      accent: '#5ee0ff',
+      title: '同一个量，<span class="hl">两种看法</span>',
+      lead: '这一幕演示分段按钮：自动播放时每 4 秒在两种模式之间切换；一旦点击按钮就停下来听你的。柱子的高度由模式函数决定，读数随模式更新。',
+      facts: `
+        <div class="stats three">
+          <div class="stat"><b id="f1Mode">模式 A</b><span>当前模式</span></div>
+          <div class="stat"><b id="f1N">12</b><span>柱子数量</span></div>
+          <div class="stat w"><b id="f1Peak">1.00</b><span>峰值（归一化）</span></div>
+        </div>`,
+      aside: '不需要滑块的场景就不写 .scene-ui —— 它会成为一段纯观看的呼吸段落。',
+      duration: 12
+    }
+  ];
+
+  /* ---------- state & effective values (auto-play vs. manual) ---------- */
+  const state = { scene: 0, sceneTime: 0, playing: true, manualHold: false, rate0: 0.5, mode1: 'a' };
+  // Auto-play: animate the parameter over time. Manual: freeze at the user's value.
+  function effRate0() { return state.manualHold ? state.rate0 : 0.15 + 0.7 * (0.5 - 0.5 * Math.cos(state.sceneTime * TAU / 8)); }
+  function effMode1() { return state.manualHold ? state.mode1 : (Math.floor(state.sceneTime / 4) % 2 === 0 ? 'a' : 'b'); }
+
+  /* ---------- canvas & layout ---------- */
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  const layout = { mobile: false, compact: false, stage: { x: 0, y: 0, w: 0, h: 0 }, hudH: 0, dockBottom: 92 };
+
+  /* ---------- drawing primitives (keep as is) ---------- */
+  function rr(c, x, y, w, h, r) {
+    r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function panel(c, x, y, w, h, o = {}) {
+    rr(c, x, y, w, h, o.r ?? 16);
+    if (o.fill !== null) { c.fillStyle = o.fill ?? 'rgba(8,13,28,.55)'; c.fill(); }
+    if (o.stroke !== null) { c.strokeStyle = o.stroke ?? 'rgba(255,255,255,.075)'; c.lineWidth = 1; c.stroke(); }
+  }
+  function txt(c, str, x, y, o = {}) {
+    c.save();
+    c.font = `${o.weight ?? 400} ${o.size ?? 12}px ${o.mono ? FONT_MONO : FONT_SANS}`;
+    c.fillStyle = o.color ?? C.white;
+    c.textAlign = o.align ?? 'left';
+    c.textBaseline = o.baseline ?? 'alphabetic';
+    if (o.alpha != null) c.globalAlpha *= o.alpha;
+    c.fillText(str, x, y);
+    c.restore();
+  }
+  function glow(c, x, y, r, color, a = 1) {
+    if (r <= 0) return;
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, rgba(color, a));
+    g.addColorStop(0.35, rgba(color, a * 0.5));
+    g.addColorStop(1, rgba(color, 0));
+    c.fillStyle = g;
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  }
+  function dot(c, x, y, r, color, a = 1, halo = 4) {
+    c.save();
+    c.globalAlpha *= a;
+    if (halo > 0) glow(c, x, y, r * halo, color, 0.55);
+    c.fillStyle = color;
+    c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+    c.restore();
+  }
+  function line(c, x1, y1, x2, y2, color, w = 1, dash = null, cap = 'butt') {
+    c.save();
+    c.strokeStyle = color; c.lineWidth = w; c.lineCap = cap;
+    if (dash) c.setLineDash(dash);
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    c.restore();
+  }
+  function arrow(c, x1, y1, x2, y2, color, w = 1.6, head = 7) {
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    line(c, x1, y1, x2, y2, color, w, null, 'round');
+    c.save();
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(x2, y2);
+    c.lineTo(x2 - head * Math.cos(a - 0.42), y2 - head * Math.sin(a - 0.42));
+    c.lineTo(x2 - head * Math.cos(a + 0.42), y2 - head * Math.sin(a + 0.42));
+    c.closePath(); c.fill();
+    c.restore();
+  }
+  function ring(c, x, y, r, color, w = 1.5, a = 1, dash = null) {
+    c.save();
+    c.globalAlpha *= a;
+    c.strokeStyle = color; c.lineWidth = w;
+    if (dash) c.setLineDash(dash);
+    c.beginPath(); c.arc(x, y, Math.max(0, r), 0, TAU); c.stroke();
+    c.restore();
+  }
+  function badge(c, x, y, label, color, align = 'left', size = 11) {
+    c.save();
+    c.font = `600 ${size}px ${FONT_MONO}`;
+    const w = c.measureText(label).width + 18, h = size + 13;
+    const bx = align === 'right' ? x - w : x;
+    rr(c, bx, y, w, h, h / 2);
+    c.fillStyle = rgba(color, 0.12); c.fill();
+    c.strokeStyle = rgba(color, 0.35); c.lineWidth = 1; c.stroke();
+    c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(label, bx + w / 2, y + h / 2 + 0.5);
+    c.restore();
+  }
+
+  /* ============================================================
+     scene 0 — demo A: a dial driven by one slider
+     b = { x, y, w, h } is the stage rectangle; draw everything inside it.
+     ============================================================ */
+  function drawScene0(c, t, b) {
+    const v = clamp(effRate0(), 0.05, 0.95);
+    setText('f0Rate', v.toFixed(2));
+    setText('f0Speed', (TAU * v).toFixed(2));
+    setText('f0Turn', (1 / v).toFixed(2) + ' s');
+
+    const { x, y, w, h } = b;
+    panel(c, x, y, w, h, { r: 18 });
+    const cx = x + w * 0.42, cy = y + h * 0.5;
+    const r = clamp(Math.min(w * 0.16, h * 0.3), 22, 104);
+    const ang = mod(t * v, 1) * TAU - Math.PI / 2;
+
+    // ticks
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * TAU, big = i % 6 === 0;
+      line(c, cx + Math.cos(a) * (r + 8), cy + Math.sin(a) * (r + 8), cx + Math.cos(a) * (r + (big ? 18 : 13)), cy + Math.sin(a) * (r + (big ? 18 : 13)), big ? 'rgba(255,255,255,.5)' : 'rgba(255,255,255,.22)', big ? 1.6 : 1);
+    }
+    ring(c, cx, cy, r, 'rgba(255,255,255,.16)', 1.4);
+    ring(c, cx, cy, r * 0.62, rgba(C.gold, .28), 1.2, 1, [4, 4]);
+
+    // swept arc (from 12 o'clock clockwise to the current angle)
+    const swept = mod(t * v, 1) * TAU;
+    c.save();
+    c.strokeStyle = rgba(C.gold, .75); c.lineWidth = 2.4; c.lineCap = 'round';
+    c.beginPath(); c.arc(cx, cy, r * 0.62, -Math.PI / 2, -Math.PI / 2 + swept); c.stroke();
+    c.restore();
+
+    // needle + bob
+    const nx = cx + Math.cos(ang) * r * 0.9, ny = cy + Math.sin(ang) * r * 0.9;
+    line(c, cx, cy, nx, ny, rgba(C.gold, .85), 2, null, 'round');
+    dot(c, nx, ny, clamp(r * 0.075, 3, 7), C.gold, 1, 4.5);
+    dot(c, cx, cy, clamp(r * 0.05, 2.5, 5), C.white, 1, 0);
+
+    // readouts
+    if (w >= 560) {
+      const tx = Math.min(cx + r + 44, x + w - 160);
+      txt(c, 'v = ' + v.toFixed(2), tx, cy - 6, { mono: true, size: clamp(w * 0.02, 16, 24), weight: 600, color: C.white });
+      txt(c, 'T = ' + (1 / v).toFixed(2) + ' s', tx, cy + 20, { mono: true, size: 12.5, color: C.gold });
+      txt(c, '转一圈的时间', tx, cy + 40, { size: 10.5, color: C.dim });
+    } else {
+      txt(c, 'v = ' + v.toFixed(2) + '   T = ' + (1 / v).toFixed(2) + ' s', x + 16, y + h - 12, { mono: true, size: 10.5, color: C.gold });
+    }
+  }
+
+  /* ============================================================
+     scene 1 — demo B: two modes, same quantity
+     ============================================================ */
+  function drawScene1(c, t, b) {
+    const mode = effMode1();
+    setText('f1Mode', mode === 'a' ? '模式 A' : '模式 B');
+    setText('f1N', '12');
+    setText('f1Peak', '1.00');
+
+    const { x, y, w, h } = b;
+    panel(c, x, y, w, h, { r: 18 });
+    const accent = mode === 'a' ? C.cyan : C.rose;
+    const n = 12, gx = x + 20, gw = w - 40, gy = y + 48, gh = Math.max(20, h - 66);
+    line(c, gx, gy + gh, gx + gw, gy + gh, 'rgba(255,255,255,.16)', 1);
+    const bw = gw / n;
+    for (let i = 0; i < n; i++) {
+      const p = i / n;
+      const val = mode === 'a' ? 0.5 + 0.5 * Math.sin(p * TAU * 1.5 + t * 1.6) : 0.12 + 0.88 * tri(p * 1.5 + t * 0.22);
+      const bh = Math.max(2, val * gh * 0.92);
+      const bx = gx + i * bw + bw * 0.2, bwd = bw * 0.6;
+      c.save();
+      c.fillStyle = rgba(accent, 0.2 + 0.62 * val);
+      rr(c, bx, gy + gh - bh, bwd, bh, Math.min(4, bwd / 2)); c.fill();
+      c.restore();
+      dot(c, bx + bwd / 2, gy + gh - bh - 5, 2, accent, 0.9, 0);
+    }
+    badge(c, x + 18, y + 14, mode === 'a' ? '模式 A · 正弦' : '模式 B · 三角波', accent);
+  }
+
+  /* ============================================================
+     DOM refs, copy & HUD sync (keep)
+     ============================================================ */
+  const $ = s => document.querySelector(s);
+  const copyEl = $('#copy'), copyInner = $('#copyInner'), eyebrowText = $('#eyebrowText'), titleEl = $('#title'),
+    leadEl = $('#lead'), factsEl = $('#facts'), asideEl = $('#aside'), dockEl = $('#stageDock'),
+    statusText = $('#statusText'), playBtn = $('#playBtn'), progressEl = $('#progress'),
+    nowIndex = $('#nowIndex'), nowName = $('#nowName');
+
+  function setText(id, text) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.__t !== text) { el.__t = text; el.textContent = text; }
+  }
+  function setHTML(id, html) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.__h !== html) { el.__h = html; el.innerHTML = html; }
+  }
+
+  function renderCopy(index) {
+    const s = SCENES[index];
+    eyebrowText.textContent = s.eyebrow;
+    titleEl.innerHTML = s.title;
+    leadEl.innerHTML = s.lead;
+    factsEl.innerHTML = s.facts || '';
+    factsEl.style.display = s.facts ? '' : 'none';
+    asideEl.innerHTML = s.aside || '';
+    asideEl.style.display = s.aside ? '' : 'none';
+    copyInner.style.animation = 'none';
+    void copyInner.offsetWidth;
+    copyInner.style.animation = '';
+    const [r, g, b] = hexRgb(s.accent);
+    document.documentElement.style.setProperty('--accent', s.accent);
+    document.documentElement.style.setProperty('--accent-rgb', `${r},${g},${b}`);
+  }
+
+  // freeze animated parameters at their current value when the user takes over
+  function freezeParams() {
+    switch (state.scene) {
+      case 0: state.rate0 = effRate0(); break;
+      case 1: state.mode1 = effMode1(); break;
+    }
+  }
+
+  function syncHUD() {
+    document.querySelectorAll('.range').forEach(inp => {
+      const name = inp.dataset.control;
+      let v, out = null;
+      switch (name) {
+        case 'rate0': v = effRate0(); out = v.toFixed(2); break;
+        default: v = 0;
+      }
+      const min = parseFloat(inp.min), max = parseFloat(inp.max), step = parseFloat(inp.step) || 0.01;
+      const vv = clamp(v, min, max);
+      const rv = ((Math.round((vv - min) / step) * step + min)).toFixed(4);
+      if (document.activeElement !== inp && Math.abs(parseFloat(inp.value) - parseFloat(rv)) > 1e-6) inp.value = rv;
+      inp.style.setProperty('--p', (((vv - min) / (max - min)) * 100).toFixed(1) + '%');
+      const outEl = document.getElementById('out' + name.slice(-1));
+      if (outEl && out != null && outEl.__t !== out) { outEl.__t = out; outEl.textContent = out; }
+    });
+    document.querySelectorAll('.segmented').forEach(group => {
+      const ctrl = group.dataset.control;
+      const val = ctrl === 'mode1' ? effMode1() : '';
+      group.querySelectorAll('button').forEach(btn => {
+        const on = btn.dataset.val === val;
+        if (btn.classList.contains('active') !== on) btn.classList.toggle('active', on);
+      });
+    });
+  }
+
+  function updateStatusUI() {
+    document.body.classList.toggle('paused', !state.playing);
+    statusText.textContent = state.manualHold ? '自由探索' : (state.playing ? '自动播放' : '已暂停');
+    playBtn.setAttribute('aria-label', state.playing ? '暂停动画' : '播放动画');
+    playBtn.title = state.playing ? '暂停 / 播放（空格）' : '播放（空格）';
+  }
+
+  /* ============================================================
+     layout (keep — three modes: desktop / mobile / compact landscape)
+     ============================================================ */
+  function layoutAll() {
+    const vw = innerWidth, vh = innerHeight;
+    const compact = vh <= 560 && vw >= 640;
+    const mobile = vw < 1024 && !compact;
+    layout.mobile = mobile; layout.compact = compact;
+    const cr = copyEl.getBoundingClientRect();
+    let sx, sy, sw;
+    const dockBottom = mobile ? 74 : compact ? 62 : 92;
+    if (mobile) {
+      sx = 14; sw = vw - 28; sy = Math.max(60, cr.bottom + 10);
+    } else if (compact) {
+      sx = Math.max(vw * 0.37, cr.right + 8); sw = vw - sx - 12; sy = 56;
+    } else {
+      sx = Math.max(vw * 0.40, cr.right + 16); sw = vw - sx - Math.max(18, vw * 0.025); sy = 78;
+    }
+    dockEl.style.left = sx + 'px';
+    dockEl.style.right = (vw - sx - sw) + 'px';
+    dockEl.style.bottom = dockBottom + 'px';
+    const ui = dockEl.querySelector('.scene-ui.active');
+    const hudH = ui ? ui.offsetHeight : 0;
+    layout.hudH = hudH; layout.dockBottom = dockBottom;
+    const bottom = vh - dockBottom - hudH - 10;
+    layout.stage = { x: sx, y: sy, w: Math.max(120, sw), h: Math.max(80, bottom - sy) };
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    layoutAll();
+  }
+
+  /* ============================================================
+     navigation & drawing loop (keep)
+     ============================================================ */
+  function goToScene(index) {
+    index = mod(index, SCENES.length);
+    state.scene = index;
+    state.sceneTime = 0;
+    state.manualHold = false;
+    document.querySelectorAll('#chapterNav button').forEach(b => b.classList.toggle('active', Number(b.dataset.scene) === index));
+    document.querySelectorAll('.scene-ui').forEach(el => el.classList.toggle('active', Number(el.dataset.scene) === index));
+    document.querySelectorAll('#progress .seg').forEach((el, i) => {
+      el.classList.toggle('active', i === index);
+      const f = el.querySelector('.seg-fill');
+      if (f) f.style.width = i < index ? '100%' : '0%';
+    });
+    nowIndex.textContent = String(index).padStart(2, '0');
+    nowName.textContent = SCENES[index].nav;
+    renderCopy(index);
+    layoutAll();
+    syncHUD();
+    updateStatusUI();
+  }
+
+  function draw() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const b = { x: layout.stage.x, y: layout.stage.y, w: layout.stage.w, h: layout.stage.h };
+    const t = state.sceneTime;
+    switch (state.scene) {
+      case 0: drawScene0(ctx, t, b); break;
+      case 1: drawScene1(ctx, t, b); break;
+    }
+  }
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (state.playing) {
+      state.sceneTime += dt;
+      if (!state.manualHold && state.sceneTime >= SCENES[state.scene].duration) {
+        goToScene((state.scene + 1) % SCENES.length);
+      }
+    }
+    syncHUD();
+    draw();
+    const seg = progressEl.children[state.scene];
+    if (seg) {
+      const f = seg.querySelector('.seg-fill');
+      const dur = SCENES[state.scene].duration;
+      if (f) f.style.width = (clamp(state.sceneTime / dur, 0, 1) * 100).toFixed(1) + '%';
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* ============================================================
+     events (keep)
+     ============================================================ */
+  SCENES.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'seg'; b.dataset.scene = i;
+    b.setAttribute('aria-label', `第 ${i + 1} 章：${s.nav}`);
+    b.innerHTML = '<span class="seg-fill"></span>';
+    b.addEventListener('click', () => goToScene(i));
+    progressEl.appendChild(b);
+  });
+  document.querySelectorAll('#chapterNav button').forEach(b => b.addEventListener('click', () => goToScene(Number(b.dataset.scene))));
+  $('#replayBtn').addEventListener('click', () => { state.playing = true; goToScene(0); });
+  playBtn.addEventListener('click', () => { state.playing = !state.playing; updateStatusUI(); });
+  $('#prevBtn').addEventListener('click', () => goToScene(state.scene - 1));
+  $('#nextBtn').addEventListener('click', () => goToScene(state.scene + 1));
+
+  document.querySelectorAll('.range').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const name = inp.dataset.control, val = parseFloat(inp.value);
+      freezeParams();
+      if (name === 'rate0') state.rate0 = val;
+      state.manualHold = true;
+      updateStatusUI();
+    });
+  });
+
+  document.querySelectorAll('.segmented').forEach(group => {
+    const ctrl = group.dataset.control;
+    group.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        freezeParams();
+        if (ctrl === 'mode1') state.mode1 = btn.dataset.val;
+        state.manualHold = true;
+        updateStatusUI();
+        syncHUD();
+      });
+    });
+  });
+
+  window.addEventListener('keydown', e => {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || ((e.code === 'Space' || e.code === 'Enter') && tag === 'BUTTON')) return;
+    if (e.code === 'Space') { e.preventDefault(); state.playing = !state.playing; updateStatusUI(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); goToScene(state.scene + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goToScene(state.scene - 1); }
+    else if (e.key === 'r' || e.key === 'R') { state.playing = true; goToScene(0); }
+    else if (e.key >= '1' && e.key <= '9' && Number(e.key) <= SCENES.length) { goToScene(Number(e.key) - 1); }
+  });
+
+  window.addEventListener('resize', resize);
+  window.addEventListener('load', () => layoutAll());
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutAll());
+
+  /* ============================================================
+     boot — URL parameters for deep links & tests (keep)
+       ?scene=1&t=3&paused=1&manual=1&rate0=0.8&mode1=b
+     ============================================================ */
+  const qp = new URLSearchParams(location.search);
+  let manualFromQuery = false;
+  const qNum = k => { if (!qp.has(k)) return null; const v = parseFloat(qp.get(k)); return Number.isFinite(v) ? v : null; };
+  if (qNum('rate0') != null) { state.rate0 = clamp(qNum('rate0'), 0.05, 0.95); manualFromQuery = true; }
+  if (qp.has('mode1')) { state.mode1 = qp.get('mode1') === 'b' ? 'b' : 'a'; manualFromQuery = true; }
+  if (qp.get('manual') === '1') manualFromQuery = true;
+  if (qp.get('paused') === '1') state.playing = false;
+  const qScene = parseInt(qp.get('scene'), 10);
+  const startScene = clamp(Number.isFinite(qScene) ? qScene : 0, 0, SCENES.length - 1);
+  const qT = parseFloat(qp.get('t'));
+  const startT = Number.isFinite(qT) ? Math.max(0, qT) : 0;
+
+  syncHUD();
+  resize();
+  goToScene(startScene);
+  if (manualFromQuery) { state.manualHold = true; updateStatusUI(); }
+  if (startT > 0) state.sceneTime = startT;
+  syncHUD();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

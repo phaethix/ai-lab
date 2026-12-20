@@ -8,6 +8,7 @@ Hands-on experiments with open-weight LLMs: inference pipelines, architecture co
 | `notebooks/gemma3-1b-inference.ipynb` | Gemma-3-1B inference, architecture contrast |
 | `notebooks/linear-algebra.ipynb` | Linear systems and eigendecomposition |
 | `src/ai_lab/` | Reusable package code |
+| `visual-atlas/` | Interactive field guides. Live site: https://phaethix.github.io/ai-lab/ |
 
 ## Getting started
 

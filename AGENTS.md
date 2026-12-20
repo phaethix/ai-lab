@@ -10,6 +10,9 @@ Rules are numbered: append new rules under the next free number, and never renum
 - Layout:
   - `src/ai_lab/` — reusable library code
   - `notebooks/` — exploratory notebooks (inference walkthroughs, architecture comparisons, math foundations)
+  - `visual-atlas/` — interactive single-file guides. GitHub Pages publishes this directory at https://phaethix.github.io/ai-lab/
+
+When adding or revising a visual guide, read `visual-atlas/skills/visual-atlas-guide/SKILL.md`. Run its commands from `visual-atlas/`, not the repository root.
 
 ## Mandatory Rules
 
