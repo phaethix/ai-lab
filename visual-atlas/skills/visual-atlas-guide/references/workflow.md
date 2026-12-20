@@ -10,7 +10,7 @@ Phase 3 Build    ─► guides/<slug>/index.html  (template or parts)   gate: li
 Phase 4 Visual QA─► screenshots × 5 viewports, fix defects           gate: all screenshots clean
 Phase 5 Interact.─► run-checks.js structure + per-guide checks       gate: 0 failures, no console errors
 Phase 6 Publish  ─► landing card, README, commit, push, Pages check  gate: live URLs 200 + smoke test
-Phase 7 Log      ─► memory / README accuracy notes
+Phase 7 Log      ─► memory
 ```
 
 ---
@@ -215,8 +215,7 @@ node $S/shot.js --url $G --q "scene=2&frame2=muon&beta2=0.9&manual=1&paused=1" -
 </a>
 ```
 
-2. **README** — add a row to the guides table, a short section describing the scenes (table of scenes for physics-style guides),
-   and add the new constants to *Accuracy notes*.
+2. **README** — add one row to the guides table. Do not add controls, scene walkthroughs, build steps, or accuracy notes.
 3. **Commit** one coherent change per guide:
 
 ```bash
@@ -250,4 +249,4 @@ node $S/shot.js --url "https://phaethix.github.io/ai-lab/guides/<slug>/" --q "sc
 - Append a short note to the workspace memory log: what was built, key constants, test counts, repo state, anything non-obvious.
 - If the build revealed a new failure mode or a better convention, update `references/checklist.md`, `references/design-system.md`
   and — when the engine changed — `assets/guide-template.html`, then re-run lint + structure checks on the template.
-- When adding a new field, put it in the matching landing section (AI, 算法, 系统设计, or 其他) and update the README scope sentence.
+- When adding a new field, put it in the matching landing section (AI, 算法, 系统设计, 数学, 物理, or 更多).

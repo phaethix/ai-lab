@@ -46,7 +46,7 @@ Run through this list before every push. Each item exists because it was missed 
 ## E. Repository & publishing
 
 - [ ] Landing page `index.html`: card added under its field. Extra topics go in the `更多` menu, not a new top-level item. No empty placeholder cards, no usage copy. Card link works (`guides/<slug>/`). Thumbnail animation has a `prefers-reduced-motion` guard.
-- [ ] `README.md`: guides table row, scene section, accuracy notes updated; directory tree still accurate.
+- [ ] `README.md`: one new row in the guides table. No usage, controls, build steps, or accuracy notes.
 - [ ] Commit message names the topic and the number of scenes. Push `main` on `phaethix/ai-lab`.
 - [ ] `gh api repos/phaethix/ai-lab/pages/builds` shows `built` for the pushed commit; https://phaethix.github.io/ai-lab/ , the guide URL and one deep link return 200; live smoke screenshot is clean.
 - [ ] Old URLs: GitHub Pages does **not** redirect after a repository rename — mention the new URL wherever the old one was shared.

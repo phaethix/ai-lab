@@ -23,7 +23,7 @@ The git repository is `phaethix/ai-lab`. The atlas root is `visual-atlas/`. Run 
 ```
 visual-atlas/                       # atlas root
 ├── index.html                      # landing page: nav is AI · 算法 · 系统设计 · 其他
-├── README.md                       # live table, scene summaries, layout, how to add, accuracy notes
+├── README.md                       # live link and the guide table only; no usage or build instructions
 ├── guides/
 │   ├── fourth-dimension/index.html # legacy v1 engine (style reference only, do not copy controls from it)
 │   └── relativity/index.html       # reference v2 engine, 7 scenes
@@ -55,7 +55,7 @@ A new guide is `guides/<slug>/index.html` (slug = lowercase-hyphen, e.g. `topolo
 | 3 Build | Copy `assets/guide-template.html` → `guides/<slug>/index.html`; rewrite copy, HUD, `SCENES`, `eff*()`, `drawSceneN` | `node scripts/lint-guide.js guides/<slug>/index.html` → OK |
 | 4 Visual QA | `shot.js` at 1440×900, 1366×768, 1024×768, 375×667, 390×844, 844×390; look at every image; fix; re-shoot after the last change | no overlap/clipping, `NO_CONSOLE_ERRORS`, `sw ≤ iw` |
 | 5 Interaction QA | `run-checks.js` (structure) at 4 viewports + guide `tests.js`; auto-advance wrap; deep links | `RESULT: all N checks passed` |
-| 6 Publish | Add landing card, README row/section/accuracy notes, commit, push `main` on phaethix/ai-lab. Pages deploys `visual-atlas/` to https://phaethix.github.io/ai-lab/ | live URL 200 and clean |
+| 6 Publish | Add landing card and one README table row, commit, push `main` on phaethix/ai-lab. Pages deploys `visual-atlas/` to https://phaethix.github.io/ai-lab/ | live URL 200 and clean |
 | 7 Bookkeeping | Update workspace memory; fold new pitfalls into `references/checklist.md`; update template if the engine changed | — |
 
 Detailed commands, viewport matrix, landing-card snippet and README structure: `references/workflow.md`.
