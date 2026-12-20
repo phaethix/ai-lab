@@ -22,7 +22,7 @@ The git repository is `phaethix/ai-lab`. The atlas root is `visual-atlas/`. Run 
 
 ```
 visual-atlas/                       # atlas root
-├── index.html                      # landing page: guide cards, stats, "接下来" list
+├── index.html                      # landing page: nav is AI · 算法 · 系统设计 · 其他
 ├── README.md                       # live table, scene summaries, layout, how to add, accuracy notes
 ├── guides/
 │   ├── fourth-dimension/index.html # legacy v1 engine (style reference only, do not copy controls from it)

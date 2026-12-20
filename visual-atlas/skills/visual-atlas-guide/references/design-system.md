@@ -152,11 +152,8 @@ The dock (`#stageDock`) is pinned to the same `sx / sw` and `dockBottom` so the 
 `glow(c,x,y,r,color,a)`, `dot(c,x,y,r,color,a,halo)`, `line(c,x1,y1,x2,y2,color,w,dash,cap)`, `arrow`, `ring(c,x,y,r,color,w,a,dash)`,
 `badge(c,x,y,label,color,align,size)`. Colour helpers: `hexRgb`, `rgba(hex,a)`, `sup(n)`, `sci(x,d)`.
 
-### Landing page (root `index.html`)
-Scrollable, same tokens; hero (eyebrow, gradient title with accent underline on the key phrase, lead, 4 stats), a 2-column
-`.cards` grid of guide cards (SVG thumbnail 170–208 px tall with one slow CSS animation, index + meta tag, kicker, title,
-2–3 line description, 4–6 chips, footer meta + accent "打开指南" pill), a dashed "接下来" row of 4 future fields, footer with usage hints.
-Each new guide adds one card; update the guide count and the "GUIDES · NN" label.
+### Landing page (`index.html`)
+Scrollable, same tokens. Sticky top bar: brand, nav (`AI` · `算法` · `系统设计` in one pill, `其他` apart), GitHub link. Hero is the title only — no usage copy, no stats. The three primary sections are reserved lanes (`#ai`, `#algorithms`, `#systems`). Existing guides sit under `#rest`, grouped by field (数学, 物理). A guide card keeps the thumbnail, kicker, title, one-line description and the open pill. Footer is the source link only. A new guide is a card in the matching lane or field.
 
 ---
 

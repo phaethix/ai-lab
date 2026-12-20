@@ -45,7 +45,7 @@ Run through this list before every push. Each item exists because it was missed 
 
 ## E. Repository & publishing
 
-- [ ] Landing page `index.html`: new card added, guide count and `GUIDES · NN` updated, card link works (`guides/<slug>/`), thumbnail animation has a `prefers-reduced-motion` guard.
+- [ ] Landing page `index.html`: card added under AI, 算法, 系统设计, or the matching field inside 其他. No usage copy. Card link works (`guides/<slug>/`). Thumbnail animation has a `prefers-reduced-motion` guard.
 - [ ] `README.md`: guides table row, scene section, accuracy notes updated; directory tree still accurate.
 - [ ] Commit message names the topic and the number of scenes. Push `main` on `phaethix/ai-lab`.
 - [ ] `gh api repos/phaethix/ai-lab/pages/builds` shows `built` for the pushed commit; https://phaethix.github.io/ai-lab/ , the guide URL and one deep link return 200; live smoke screenshot is clean.

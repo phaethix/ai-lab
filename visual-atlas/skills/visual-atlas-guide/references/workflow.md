@@ -197,8 +197,7 @@ node $S/shot.js --url $G --q "scene=2&frame2=muon&beta2=0.9&manual=1&paused=1" -
 
 ## Phase 6 — Publish
 
-1. **Landing card** — add one `.card` to the `guides` grid in root `index.html` (use `.card.cyan` or another accent class; update the
-   count in the stats and the `GUIDES · NN` label; update "接下来" if the topic was listed there):
+1. **Landing card** — add one `.card` in `index.html` under the matching lane (`#ai`, `#algorithms`, `#systems`) or under the matching field inside `#rest`. Do not add usage copy.
 
 ```html
 <a class="card" href="guides/<slug>/">
@@ -251,4 +250,4 @@ node $S/shot.js --url "https://phaethix.github.io/ai-lab/guides/<slug>/" --q "sc
 - Append a short note to the workspace memory log: what was built, key constants, test counts, repo state, anything non-obvious.
 - If the build revealed a new failure mode or a better convention, update `references/checklist.md`, `references/design-system.md`
   and — when the engine changed — `assets/guide-template.html`, then re-run lint + structure checks on the template.
-- When adding a new field (math, CS, biology …), also update the landing page "接下来" list, the README scope sentence and the repository topics.
+- When adding a new field, put it in the matching landing section (AI, 算法, 系统设计, or 其他) and update the README scope sentence.

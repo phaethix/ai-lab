@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Visual Atlas · 直观图集 — 把难懂的东西画出来</title>
-<meta name="description" content="Visual Atlas 直观图集：一系列零依赖的单文件交互式可视化指南，用动画、可拖动的参数和亲手实验，把物理、数学与计算机里的抽象概念变成看得见的东西。">
+<meta name="description" content="Visual Atlas 直观图集。AI、算法、系统设计，以及数学与物理的交互指南。">
 <meta property="og:title" content="Visual Atlas · 直观图集">
-<meta property="og:description" content="零依赖的单文件交互式可视化指南：四维空间、相对论，以及更多。">
+<meta property="og:description" content="AI、算法、系统设计，以及数学与物理的交互指南。">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23080b19'/%3E%3Ccircle cx='20' cy='20' r='11' fill='none' stroke='%23ffc857' stroke-width='2'/%3E%3Ccircle cx='20' cy='20' r='2.6' fill='%23ffc857'/%3E%3Cpath d='M20 4v6M20 30v6M4 20h6M30 20h6' stroke='%23ffc857' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -28,7 +28,7 @@
     --font-mono:"Cascadia Code","SFMono-Regular","Consolas","Liberation Mono",monospace;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:smooth;scroll-padding-top:84px}
   html,body{background:var(--bg);color:var(--ink);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
   body{
     position:relative;min-height:100vh;overflow-x:hidden;
@@ -60,13 +60,30 @@
   .wrap{position:relative;z-index:1;max-width:1160px;margin:0 auto;padding:0 clamp(20px,4vw,48px)}
 
   /* ---------- top bar ---------- */
-  header.top{display:flex;align-items:center;justify-content:space-between;gap:20px;height:86px}
+  header.top{
+    position:sticky;top:0;z-index:20;
+    background:rgba(5,7,15,.78);
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .bar{display:flex;align-items:center;gap:18px;height:68px}
+  .site-nav{display:flex;align-items:center;gap:2px;min-width:0;margin-left:4px}
+  .site-nav a{
+    display:inline-flex;align-items:center;height:34px;padding:0 12px;border-radius:999px;
+    font-size:13.5px;font-weight:600;letter-spacing:.02em;color:#c5cee6;white-space:nowrap;
+    transition:color .2s ease,background .2s ease;
+  }
+  .site-nav a:hover{color:#fff;background:rgba(255,255,255,.06)}
+  .site-nav a[aria-current="true"]{color:#0b1020;background:var(--accent)}
+  .nav-primary{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+  .nav-rest{margin-left:8px;color:var(--dim)}
   .brand{display:flex;align-items:center;gap:12px;min-width:max-content;user-select:none}
   .brand-mark{width:38px;height:38px;color:#e9eeff;flex:none;filter:drop-shadow(0 0 12px rgba(255,200,87,.26))}
   .brand-text{display:flex;flex-direction:column;line-height:1.1}
   .brand-text strong{font-size:15.5px;letter-spacing:.16em;font-weight:700;color:#f2f5ff}
   .brand-text span{font-family:var(--font-mono);font-size:8.5px;letter-spacing:.18em;color:var(--dim);margin-top:5px}
   .gh-link{
+    margin-left:auto;
     display:inline-flex;align-items:center;gap:9px;height:38px;padding:0 16px;border-radius:999px;
     border:1px solid var(--line);background:rgba(10,15,30,.42);
     -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
@@ -77,26 +94,36 @@
   .gh-link svg{width:16px;height:16px;flex:none}
 
   /* ---------- hero ---------- */
-  .hero{padding:clamp(40px,7vw,86px) 0 clamp(30px,4vw,46px);max-width:840px}
+  .hero{padding:clamp(28px,5vw,52px) 0 clamp(8px,2vw,18px);max-width:840px}
   .eyebrow{
     display:flex;align-items:center;gap:12px;font-family:var(--font-mono);font-size:10.5px;
     letter-spacing:.2em;color:var(--accent);text-transform:uppercase;font-weight:600;
   }
   .eyebrow::before{content:"";width:30px;height:1px;background:currentColor;opacity:.75;flex:none}
   h1.title{
-    margin:18px 0 20px;font-size:clamp(34px,5.6vw,62px);line-height:1.08;letter-spacing:-.03em;font-weight:700;
+    margin:14px 0 0;font-size:clamp(34px,5.6vw,62px);line-height:1.08;letter-spacing:-.03em;font-weight:700;
     background:linear-gradient(100deg,#ffffff 8%,#dfe7ff 42%,#ffd98a 100%);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
   h1.title em{font-style:normal;position:relative;white-space:nowrap}
   h1.title em::after{content:"";position:absolute;left:0;right:0;bottom:.06em;height:.09em;border-radius:2px;background:linear-gradient(90deg,var(--amber),var(--cyan));opacity:.85}
-  .lead{font-size:clamp(14.5px,1.25vw,16.5px);line-height:1.85;color:var(--muted);max-width:640px}
-  .lead b{color:#e6ecff;font-weight:600}
-  .stats{display:flex;flex-wrap:wrap;gap:clamp(22px,4vw,52px);margin-top:30px}
-  .stat{display:flex;flex-direction:column;gap:4px}
-  .stat b{font-family:var(--font-mono);font-size:clamp(20px,2.2vw,26px);font-weight:600;color:#f6f8ff;letter-spacing:-.02em}
-  .stat b i{font-style:normal;color:var(--accent);font-size:.72em;margin-left:2px}
-  .stat span{font-size:11.5px;letter-spacing:.06em;color:var(--dim)}
+  /* ---------- lanes ---------- */
+  .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,18px);margin-top:clamp(22px,3vw,36px)}
+  .lane{
+    scroll-margin-top:84px;min-height:132px;padding:22px 22px 20px;border-radius:18px;
+    border:1px solid rgba(255,255,255,.09);
+    background:linear-gradient(180deg,rgba(13,19,38,.72),rgba(8,12,25,.55));
+    display:flex;flex-direction:column;justify-content:space-between;gap:18px;
+  }
+  .lane h2{font-size:clamp(26px,2.4vw,34px);letter-spacing:-.03em;font-weight:700}
+  .lane span{font-family:var(--font-mono);font-size:11px;letter-spacing:.16em;color:var(--dim)}
+  .lane.ai h2{color:#ffd98a}
+  .lane.algo h2{color:#9aefff}
+  .lane.sys h2{color:#8ff6d6}
+
+  .rest{scroll-margin-top:84px}
+  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2vw,24px)}
+  .field h3{margin:0 0 12px;font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;font-weight:600;color:var(--dim)}
 
   /* ---------- guides ---------- */
   .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:clamp(26px,4vw,44px) 0 18px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.07)}
@@ -176,40 +203,21 @@
   .trail{stroke-dasharray:4 5;animation:trailMove 1.6s linear infinite}
   @keyframes trailMove{to{stroke-dashoffset:-18}}
 
-  /* ---------- coming soon ---------- */
-  .soon{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
-  .soon-item{
-    display:flex;align-items:center;gap:11px;padding:14px 16px;border-radius:15px;
-    border:1px dashed rgba(255,255,255,.12);background:rgba(10,15,30,.34);
-  }
-  .soon-item i{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mint);opacity:.8}
-  .soon-item:nth-child(2) i{background:#a78bfa}
-  .soon-item:nth-child(3) i{background:#ff8f6b}
-  .soon-item:nth-child(4) i{background:#ffc857}
-  .soon-item b{display:block;font-size:13px;font-weight:600;color:#dbe2f8;letter-spacing:.02em}
-  .soon-item span{display:block;font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;color:var(--dim);margin-top:3px}
-
   /* ---------- footer ---------- */
-  footer{margin:clamp(46px,7vw,84px) 0 0;padding:26px 0 40px;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between}
-  footer p{font-size:12px;line-height:1.7;color:var(--dim);max-width:620px}
-  footer p b{color:#b9c3e2;font-weight:600}
-  footer p a{color:#cfd7f2;border-bottom:1px solid rgba(255,255,255,.18);padding-bottom:1px;transition:color .25s ease,border-color .25s ease}
-  footer p a:hover{color:var(--accent);border-color:var(--accent)}
-  footer .sig{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;color:var(--dim);white-space:nowrap}
-  footer .sig a{color:var(--muted);border-bottom:1px solid rgba(255,255,255,.16);padding-bottom:1px;transition:color .25s ease,border-color .25s ease}
-  footer .sig a:hover{color:var(--accent);border-color:var(--accent)}
+  footer{margin:clamp(36px,6vw,64px) 0 0;padding:22px 0 36px;border-top:1px solid rgba(255,255,255,.07)}
+  footer a{font-family:var(--font-mono);font-size:10px;letter-spacing:.14em;color:var(--dim)}
+  footer a:hover{color:var(--accent)}
 
   @media (max-width:880px){
-    .cards{grid-template-columns:1fr}
-    .soon{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .lanes,.fields{grid-template-columns:1fr}
+    .bar{height:auto;flex-wrap:wrap;padding:12px 0 10px;gap:10px 14px}
+    .site-nav{order:3;width:100%;overflow-x:auto;margin-left:0;padding-bottom:2px}
+    .brand{margin-right:auto}
   }
   @media (max-width:560px){
-    header.top{height:74px}
     .gh-link span{display:none}
     .gh-link{padding:0;width:38px;justify-content:center}
-    .soon{grid-template-columns:1fr}
     .card-body{padding:18px 18px 20px}
-    .stats{gap:20px 26px}
   }
   @media (prefers-reduced-motion:reduce){
     .spin-slow,.pulse,.photon,.hand,.trail,.bg-aurora::before,.bg-aurora::after{animation:none}
@@ -220,8 +228,8 @@
 <div class="bg-aurora" aria-hidden="true"></div>
 <div class="bg-grid" aria-hidden="true"></div>
 
-<div class="wrap">
-  <header class="top">
+<header class="top">
+  <div class="wrap bar">
     <a class="brand" href="./" aria-label="Visual Atlas 首页">
       <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
         <circle cx="20" cy="20" r="11.5" stroke="currentColor" stroke-width="1.5" opacity=".55"/>
@@ -230,38 +238,45 @@
         <circle cx="20" cy="20" r="2.8" fill="#ffc857"/>
         <circle cx="33.5" cy="11.6" r="1.9" fill="#5ee0ff"/>
       </svg>
-      <div class="brand-text"><strong>VISUAL ATLAS</strong><span>直观图集 · FIELD GUIDES</span></div>
+      <div class="brand-text"><strong>VISUAL ATLAS</strong><span>直观图集</span></div>
     </a>
+    <nav class="site-nav" aria-label="分类">
+      <div class="nav-primary">
+        <a href="#ai">AI</a>
+        <a href="#algorithms">算法</a>
+        <a href="#systems">系统设计</a>
+      </div>
+      <a class="nav-rest" href="#rest">其他</a>
+    </nav>
     <a class="gh-link" href="https://github.com/phaethix/ai-lab/tree/main/visual-atlas" target="_blank" rel="noopener" aria-label="在 GitHub 上查看源码">
       <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
       <span>GITHUB</span>
     </a>
-  </header>
+  </div>
+</header>
 
+<div class="wrap">
   <main>
     <section class="hero">
-      <div class="eyebrow">INTERACTIVE FIELD GUIDES · 直观图集</div>
+      <div class="eyebrow">直观图集</div>
       <h1 class="title">把难懂的东西，<em>画出来</em>。</h1>
-      <p class="lead">
-        这里收录一系列<b>零依赖的单文件交互指南</b>：没有公式墙，也没有自动播放完就忘的科普视频。
-        每一篇都把抽象概念拆成几个可以拖动、暂停、调参数的场景——你可以让光钟慢下来，
-        把超立方体转过来，亲手试出<b>它为什么必须是这样</b>。
-      </p>
-      <div class="stats" aria-label="项目统计">
-        <div class="stat"><b>2<i>篇</i></b><span>已收录指南</span></div>
-        <div class="stat"><b>13<i>章</i></b><span>交互场景</span></div>
-        <div class="stat"><b>0<i>依赖</i></b><span>单个 HTML 文件</span></div>
-        <div class="stat"><b>100<i>%</i></b><span>离线 · 可双击打开</span></div>
-      </div>
     </section>
 
-    <div class="section-head">
-      <h2>已收录指南</h2>
-      <span>GUIDES · 02</span>
-    </div>
+    <section class="lanes" aria-label="主要分类">
+      <article class="lane ai" id="ai"><h2>AI</h2><span>暂无</span></article>
+      <article class="lane algo" id="algorithms"><h2>算法</h2><span>暂无</span></article>
+      <article class="lane sys" id="systems"><h2>系统设计</h2><span>暂无</span></article>
+    </section>
 
-    <section class="cards" aria-label="指南列表">
-      <a class="card" href="guides/fourth-dimension/">
+    <section class="rest" id="rest">
+      <div class="section-head">
+        <h2>其他</h2>
+        <span>数学 · 物理</span>
+      </div>
+      <div class="fields">
+        <div class="field">
+          <h3>数学</h3>
+          <a class="card" href="guides/fourth-dimension/">
         <div class="card-thumb">
           <span class="card-no">01 / GEOMETRY</span>
           <span class="card-tag">6 章 · 约 3 分钟</span>
@@ -281,16 +296,17 @@
         <div class="card-body">
           <div class="card-kicker">几何 · 维度</div>
           <h3>四维空间</h3>
-          <p>如果多出一个空间维度，世界会是什么样？从点、线、面、体一步步“挤出”到四维，再用投影、切片、双旋转与 4D–7D 高维投影，把看不见的超立方体真正看见。</p>
-          <div class="chips"><span>升维</span><span>超立方体</span><span>切片</span><span>双旋转</span><span>高维投影</span><span>展开图</span></div>
+          <p>从点挤出到四维，看见超立方体。</p>
           <div class="card-foot">
             <span class="meta">4D → 7D · CANVAS</span>
             <span class="open">打开指南 <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </div>
         </div>
       </a>
-
-      <a class="card cyan" href="guides/relativity/">
+        </div>
+        <div class="field">
+          <h3>物理</h3>
+          <a class="card cyan" href="guides/relativity/">
         <div class="card-thumb">
           <span class="card-no">02 / RELATIVITY</span>
           <span class="card-tag">7 章 · 约 3 分钟</span>
@@ -315,32 +331,33 @@
         <div class="card-body">
           <div class="card-kicker">物理 · 时空</div>
           <h3>相对论</h3>
-          <p>光速不变，时间和空间就得让步。从一台光钟出发，亲手调出时间膨胀、同时性的相对性、μ 子为什么到得了地面，再一路走到 E=mc²、等效原理、弯曲时空与黑洞。</p>
-          <div class="chips"><span>光钟</span><span>同时性</span><span>μ 子</span><span>E=mc²</span><span>等效原理</span><span>黑洞</span></div>
+          <p>从一台光钟走到黑洞。</p>
           <div class="card-foot">
             <span class="meta">SR → GR · 7 SCENES</span>
             <span class="open">打开指南 <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h9M7.5 3.5 11 7l-3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </div>
         </div>
       </a>
-    </section>
-
-    <div class="section-head">
-      <h2>接下来</h2>
-      <span>IN PROGRESS · 04</span>
-    </div>
-    <section class="soon" aria-label="即将收录的主题">
-      <div class="soon-item"><i></i><div><b>数学 · 无穷与拓扑</b><span>HILBERT HOTEL · MOBIUS</span></div></div>
-      <div class="soon-item"><i></i><div><b>计算机 · 计算与信息</b><span>TURING MACHINE · ENTROPY</span></div></div>
-      <div class="soon-item"><i></i><div><b>生物 · 遗传与演化</b><span>DNA · NATURAL SELECTION</span></div></div>
-      <div class="soon-item"><i></i><div><b>天文 · 尺度与宇宙</b><span>POWERS OF TEN · COSMOS</span></div></div>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer>
-    <p><b>怎么用：</b>每篇指南都是一个独立的 HTML 文件，不联网、不装包、无需构建——点开就能玩。支持键盘：<b>空格</b>暂停、<b>← →</b>切章、<b>1–7</b> 直达、<b>R</b> 重播；在任意场景拖动滑块即进入“自由探索”，动画会停下来等你。<br><b>想加一篇？</b>设计规范、制作流程与检查脚本都沉淀在 <a href="https://github.com/phaethix/ai-lab/tree/main/visual-atlas/skills/visual-atlas-guide" target="_blank" rel="noopener">skills/visual-atlas-guide</a>。</p>
-    <div class="sig">VISUAL ATLAS · <a href="https://github.com/phaethix/ai-lab/tree/main/visual-atlas" target="_blank" rel="noopener">SOURCE ON GITHUB</a></div>
+    <a href="https://github.com/phaethix/ai-lab/tree/main/visual-atlas" target="_blank" rel="noopener">GITHUB</a>
   </footer>
 </div>
+<script>
+  const navLinks = [...document.querySelectorAll('.site-nav a')];
+  const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const mark = () => {
+    const line = 96;
+    let current = sections[0];
+    sections.forEach(s => { if (s.getBoundingClientRect().top <= line) current = s; });
+    navLinks.forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + current.id));
+  };
+  mark();
+  document.addEventListener('scroll', mark, { passive: true });
+</script>
 </body>
 </html>
