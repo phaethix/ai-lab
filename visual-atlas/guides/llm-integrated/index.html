@@ -924,7 +924,8 @@ function indexHTML(){
   return `<div class="idx-grid">` + STOPS.map(st=>{
     const ids = (st.main ? [st.main] : []).concat(st.detail||[], st.tabs||[]).sort((a,b)=>a-b);
     const links = ids.map(i=>`<li><a href="#s${i}" data-sec="${i}"><b>${pad2(i)}</b><span>${esc(SLIDES[i].name)}</span></a></li>`).join('');
-    return `<section class="idx-ch" style="--c:${st.c}"><h3><span class="idx-no">${st.no}</span>${esc(plain(st.q))}<em>${esc(st.short)}</em></h3><ol class="idx-links">${links}</ol></section>`;
+    const first = st.id === 'stop1' ? `<li><a href="#start" data-stage="0"><b>01</b><span>三句</span></a></li>` : '';
+    return `<section class="idx-ch" style="--c:${st.c}"><h3><span class="idx-no">${st.no}</span>${esc(plain(st.q))}<em>${esc(st.short)}</em></h3><ol class="idx-links">${first}${links}</ol></section>`;
   }).join('') + `</div>`;
 }
 function colophonHTML(){
