@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>把模型拆开</title>
+<meta name="description" content="把分词、预测、注意力、缓存、检索、工具和学习路线收成一条可以指着讲的中文课。">
+<style>
+  :root{
+    --bg:#efeae0;
+    --ink:#1b1814;
+    --muted:#5c564c;
+    --dim:#6f675c;
+    --line:#d9d0c2;
+    --rule:#1b1814;
+    --paper:#f7f3ea;
+    --well:#e6dfd2;
+    --blue:#1d4ed8;
+    --teal:#0f766e;
+    --rose:#c2410c;
+    --gold:#8a5a12;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Songti SC","STSong","Noto Serif CJK SC",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --spot:var(--blue);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer;background:transparent;border:0;padding:0}
+  :focus-visible{outline:2px solid var(--spot);outline-offset:2px}
+  .app{height:100%;display:grid;grid-template-rows:48px minmax(0,1fr) 52px;position:relative}
+  .meter{position:absolute;left:0;top:0;height:3px;background:var(--ink);width:0;z-index:6}
+  .top,.bot{display:flex;align-items:center;gap:16px;padding:0 28px;background:var(--bg)}
+  .top{border-bottom:1px solid var(--line)}
+  .bot{border-top:1px solid var(--line)}
+  .brand{font-family:var(--serif);font-size:18px;font-weight:700;letter-spacing:-.02em}
+  .where,.count{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--dim)}
+  .count{margin-left:auto}
+  .ghost{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim);border:1px solid var(--line);height:28px;padding:0 10px}
+  .navbtn{height:34px;min-width:34px;padding:0 12px;border:1px solid var(--ink);background:var(--paper)}
+  .navbtn.go{background:var(--ink);color:var(--paper)}
+  .navbtn:disabled{opacity:.35;cursor:default}
+  .footname{font-family:var(--serif);font-size:18px;font-weight:700}
+  .spacer{flex:1}
+  main{min-height:0}
+  .slide{display:none;height:100%;padding:18px 32px 14px;flex-direction:column;gap:12px;--spot:var(--blue)}
+  .slide.on{display:flex}
+  .head{flex:none}
+  .eye{margin:0;font-family:var(--mono);font-size:12px;letter-spacing:.14em;font-weight:700;color:var(--spot)}
+  h1{margin:2px 0 0;font-family:var(--serif);font-weight:700;font-size:clamp(34px,4vw,52px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+  h1 em{font-style:normal;background-image:linear-gradient(var(--spot),var(--spot));background-repeat:no-repeat;background-size:100% 3px;background-position:0 92%}
+  .lead{margin:6px 0 0;max-width:46em;color:var(--muted);font-size:17px;line-height:1.45}
+  .body{flex:1;min-height:0;display:flex;flex-direction:column}
+  .body>*{flex:1;min-height:0}
+  .quiet{margin:8px 0 0;color:var(--muted);font-size:15px;line-height:1.45}
+  .figure{height:100%;min-height:0;border-top:1.5px solid var(--rule);border-bottom:1.5px solid var(--rule)}
+  .shout{font-family:var(--mono);font-weight:680;font-variant-numeric:tabular-nums;letter-spacing:-.06em;line-height:.84;font-size:clamp(84px,10vw,140px);color:var(--spot)}
+  .phrase{font-family:var(--serif);font-weight:700;font-size:clamp(32px,3.2vw,46px);line-height:1.12;letter-spacing:-.03em;text-wrap:balance}
+  input[type=range]{width:100%;accent-color:var(--spot);height:28px}
+
+  .cover{height:100%;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.9fr);gap:36px}
+  .cover-l{display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--rule);padding:8px 32px 8px 0;min-width:0}
+  .cover h1{font-size:clamp(72px,8vw,112px);line-height:.92}
+  .cover h1 span{display:block}
+  .dek{margin:0;font-size:clamp(18px,1.6vw,22px);line-height:1.45;max-width:16em}
+  .cover-r{min-height:0;display:flex;flex-direction:column}
+  .cover-r .cap{flex:none;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim);padding-bottom:6px}
+  .cover-r .list{flex:1;min-height:0;display:flex;flex-direction:column}
+  .jump{flex:1;display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);text-align:left;padding:0 8px;min-height:0}
+  .jump:last-child{border-bottom:1px solid var(--line)}
+  .jump:hover,.jump:focus-visible{background:var(--ink);color:var(--paper)}
+  .jump b{font-family:var(--mono);font-size:12px;width:28px;color:var(--dim);font-weight:600}
+  .jump:hover b,.jump:focus-visible b{color:var(--paper)}
+  .jump span{font-size:16px}
+
+  .thesis{height:100%;display:grid;grid-template-rows:1fr 1fr 1fr}
+  .band{display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px;align-items:center;border-top:1.5px solid var(--rule);padding:8px 8px 8px 0}
+  .band:last-child{border-bottom:1.5px solid var(--rule)}
+  .band i{font-style:normal;font-family:var(--mono);font-size:13px;color:var(--spot)}
+  .band strong{display:block;font-family:var(--serif);font-size:clamp(26px,2.8vw,40px);line-height:1.18;letter-spacing:-.03em;font-weight:700}
+  .band em{display:block;margin-top:4px;font-style:normal;color:var(--muted);font-size:16px}
+
+  .splitfig{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 360px}
+  .splitfig aside .shout{font-size:76px;letter-spacing:-.06em}
+  .splitfig aside{border-left:1px solid var(--rule);padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:10px;min-width:0}
+  .dist{height:100%;min-height:0;display:flex;flex-direction:column;padding:8px 18px 8px 0;gap:8px}
+  .drow{flex:1;min-height:0;display:grid;grid-template-columns:96px minmax(0,1fr) 58px;gap:12px;align-items:center}
+  .drow b{font-size:18px}
+  .drow.top b{font-family:var(--serif);font-size:28px}
+  .dtrack{height:72%;min-height:16px;background:var(--well)}
+  .dtrack i{display:block;height:100%;background:var(--ink);width:0}
+  .drow.top .dtrack i{background:var(--spot)}
+  .drow .pv{font-family:var(--mono);font-size:13px;text-align:right}
+
+  .tok{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:10px}
+  .specimen{font-family:var(--serif);font-size:clamp(28px,3vw,40px);font-weight:700;letter-spacing:-.03em}
+  .chips{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  .chip{height:58px;border:1px solid var(--ink);font-weight:750;font-size:clamp(16px,1.6vw,22px)}
+  .chip.on{background:var(--ink);color:var(--paper)}
+  .lookup{height:100%;display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr)}
+  .idcol{border-right:1px solid var(--rule);display:flex;flex-direction:column;justify-content:center;padding:8px 22px;min-width:0}
+  .idword{margin:10px 0 0;font-family:var(--mono);font-size:18px;font-weight:700}
+  .vec{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);padding:10px 0 10px 18px}
+  .vechead{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim)}
+  .vechead label{display:flex;align-items:center;gap:8px;color:var(--ink);letter-spacing:0;text-transform:none;font-size:13px}
+  .tracks{height:100%;min-height:0;display:flex;gap:6px;position:relative}
+  .trk{flex:1;min-width:0;height:100%;display:flex;flex-direction:column}
+  .trk em{flex:none;height:20px;text-align:center;font-style:normal;font-family:var(--mono);font-size:13px;font-weight:700}
+  .well{flex:1;min-height:0;position:relative;background:var(--well)}
+  .well .zero{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--ink)}
+  .well i{position:absolute;left:18%;right:18%}
+  .well i.up{background:var(--blue)}
+  .well i.down{background:var(--ink)}
+
+  .pos{height:100%;display:grid;grid-template-rows:1fr auto 1fr}
+  .posrow{display:flex;align-items:center;justify-content:space-around;min-height:0}
+  .posrow .w{text-align:center}
+  .posrow .w b{display:block;font-family:var(--serif);font-size:clamp(48px,6vw,84px);line-height:.95;font-weight:700}
+  .posrow .w i{display:block;margin-top:6px;font-style:normal;font-family:var(--mono);font-size:13px;color:var(--dim)}
+  .posnote{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 4px;color:var(--muted);font-size:16px}
+
+  .steps{height:100%;min-height:0;display:flex;flex-direction:column;overflow:auto}.chip{width:100%;display:flex;align-items:center;justify-content:center}.stack.dense .item{flex:none;min-height:0;padding:5px 0}.stack.dense .item b{font-size:15px;font-weight:650;line-height:1.35}.stack.dense{overflow:auto}
+  .step{flex:1 0 auto;display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 8px 8px 0;min-height:0}
+  .steps .step:first-child{border-top:1.5px solid var(--rule)}
+  .steps .step:last-child{border-bottom:1.5px solid var(--rule)}
+  .step .n{font-family:var(--mono);font-size:13px;color:var(--spot);font-weight:700}
+  .step h2{margin:0;font-family:var(--serif);font-size:clamp(26px,2.4vw,34px);letter-spacing:-.02em}
+  .step p{margin:4px 0 0;color:var(--muted);font-size:16px;line-height:1.4}
+
+  .attn{height:100%;display:grid;grid-template-columns:240px minmax(0,1fr)}
+  .qside{border-right:1px solid var(--rule);display:flex;flex-direction:column;justify-content:center;padding:8px 20px 8px 0}
+  .plot{height:100%;min-height:0;display:flex;align-items:stretch;gap:10px;padding:8px 0 8px 16px}
+  .acol{flex:1;min-width:0;height:100%;display:flex;flex-direction:column}
+  .stemwrap{flex:1;min-height:0;position:relative;display:flex;align-items:flex-end;background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+  .stem{width:100%;background:var(--spot);position:relative}
+  .stem span,.miss{position:absolute;left:0;right:0;text-align:center;font-family:var(--mono);font-size:13px;font-weight:700}
+  .stem span{top:-20px}
+  .miss{top:40%;color:var(--dim);font-weight:500}
+  .acol button{flex:none;height:48px;border:1px solid var(--ink);margin-top:8px;font-weight:750;font-size:16px}
+  .acol button.on{background:var(--ink);color:var(--paper)}
+  .acol.off .stemwrap{background-color:#efe6dc}
+
+  .post{height:100%;display:grid;grid-template-columns:repeat(4,1fr)}
+  .post article{min-width:0;display:flex;flex-direction:column;padding:16px 18px;border-right:1px solid var(--line)}
+  .post article:last-child{border-right:0}
+  .post .n{font-family:var(--mono);font-size:12px;color:var(--spot);font-weight:700;letter-spacing:.12em}
+  .post h2{margin:10px 0;font-family:var(--serif);font-size:clamp(26px,2.4vw,36px);letter-spacing:-.03em}
+  .post p{margin:0;color:var(--muted);font-size:16px;line-height:1.45}
+  .post em{margin-top:auto;font-style:normal;font-family:var(--serif);font-size:clamp(22px,2vw,28px)}
+
+  .kv{height:100%;display:grid;grid-template-columns:1.15fr .85fr}
+  .kvL,.kvR{min-height:0;min-width:0;padding:12px 18px}
+  .kvL{border-right:1px solid var(--rule);display:grid;grid-template-rows:auto repeat(4,1fr);gap:6px}
+  .kvR{display:flex;flex-direction:column;gap:12px}
+  .kvR .shout{margin-top:8px;font-size:clamp(108px,12vw,156px)}
+  .kvR > .kcap{margin-top:auto}
+  .kv h2{margin:0;font-family:var(--serif);font-size:28px}
+  .kvrow{min-height:0;display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:center}
+  .kvrow span{font-family:var(--mono);font-size:12px;color:var(--dim)}
+  .cells{height:68%;display:flex;gap:3px;min-width:0}
+  .cells i{flex:1;display:block;min-width:0}
+  .old{background:#cfc6b8}
+  .fresh{background:var(--blue)}
+  .cached{background:var(--teal)}
+  .tape{height:52px;display:flex;gap:4px;flex:none}
+  .tape i{flex:1;display:block}
+  .dimlab{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:14px}
+  .dimlab input[type=range]{width:128px;flex:none}
+  .kcap{color:var(--muted);font-size:15px;line-height:1.45;margin:0}
+
+  .quad{height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+  .quad article{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:8px 28px}
+  .quad article:nth-child(odd){border-right:1px solid var(--line)}
+  .quad article:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .quad h2{margin:0 0 8px;font-family:var(--serif);font-size:clamp(36px,4vw,56px);letter-spacing:-.03em}
+  .quad p{margin:0;color:var(--muted);font-size:17px;line-height:1.45;max-width:28em}
+
+  .rag{height:100%;display:grid;grid-template-columns:1fr 1fr}
+  .rag .col{min-width:0;padding:16px 22px;display:flex;flex-direction:column}
+  .rag .col+.col{border-left:1px solid var(--rule)}
+  .rag h2{margin:0;font-family:var(--serif);font-size:clamp(40px,4vw,60px)}
+  .rag .mid{flex:1;display:flex;align-items:center}
+  .rag .mid p{margin:0;font-size:clamp(18px,1.7vw,22px);line-height:1.45}
+  .rstep{flex:1;display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;align-items:center;border-top:1px solid var(--line)}
+  .rstep b{font-family:var(--mono);color:var(--spot);font-size:13px}
+  .rstep strong{display:block;font-size:18px}
+  .rstep span{color:var(--muted);font-size:15px}
+
+  .tool{height:100%;display:grid;grid-template-columns:280px minmax(0,1fr)}
+  .rail{border-right:1px solid var(--rule);display:flex;flex-direction:column;min-height:0}
+  .rail button{flex:1;display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);text-align:left;padding:0 12px;min-height:0}
+  .rail button:last-child{border-bottom:1px solid var(--line)}
+  .rail button.on{background:var(--ink);color:var(--paper)}
+  .rail button i{font-style:normal;font-family:var(--mono);font-size:12px;width:22px;color:var(--dim)}
+  .rail button.on i{color:var(--paper)}
+  .trace{min-width:0;height:100%;display:flex;flex-direction:column;padding:16px 8px 16px 28px}
+  .trace h2{margin:4px 0 0;font-family:var(--serif);font-size:clamp(40px,5vw,68px);letter-spacing:-.03em;line-height:1.02}
+  .trace pre{margin:18px 0 0;font-family:var(--mono);font-size:clamp(18px,2vw,26px);line-height:1.45;white-space:pre-wrap}
+  .trace .note{margin:auto 0 0;color:var(--muted);font-size:17px;line-height:1.45}
+
+  .car{height:100%;display:grid;grid-template-columns:.8fr 1.2fr}
+  .ineq{display:flex;flex-direction:column;justify-content:space-between;padding:8px 20px 8px 0;border-right:1px solid var(--rule)}
+  .ineq span{font-family:var(--serif);font-size:clamp(72px,8vw,112px);line-height:.88;font-weight:700}
+  .ineq .neq{color:var(--spot)}
+  .duties{display:grid;grid-template-rows:repeat(4,1fr);min-height:0}
+  .duty{display:flex;flex-direction:column;justify-content:center;padding:0 8px 0 24px;border-top:1px solid var(--line);min-height:0}
+  .duties .duty:first-child{border-top:0}
+  .duty b{font-family:var(--serif);font-size:clamp(22px,2vw,28px)}
+  .duty span{color:var(--muted);font-size:15px;margin-top:2px}
+
+  .road{height:100%;display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr)}
+  .rlist{border-right:1px solid var(--rule);display:flex;flex-direction:column;min-height:0;overflow:auto}
+  .rlist button{flex:1 0 36px;display:flex;flex-direction:column;justify-content:center;text-align:left;padding:2px 12px;border-top:1px solid var(--line);min-height:0}
+  .rlist button:last-child{border-bottom:1px solid var(--line)}
+  .rlist button small{font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .rlist button b{font-weight:650;font-size:15px}
+  .rlist button.on{background:var(--ink);color:var(--paper)}
+  .rlist button.on small{color:#d9d0c2}
+  .rstair{height:100%;display:flex;flex-direction:column;padding-left:28px}
+  .rstair .dim{flex:none;display:flex;align-items:center;color:var(--dim);font-size:16px;min-height:42px}
+  .now{flex:none;border-top:1.5px solid var(--rule);border-bottom:1.5px solid var(--rule);display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:18px 0;min-height:0}
+  .now .eye{font-size:34px;letter-spacing:-.04em}
+  .now h2{margin:0;font-family:var(--serif);font-size:clamp(42px,4.6vw,64px);letter-spacing:-.03em}
+  .now p{margin:0;font-size:24px;line-height:1.5;color:var(--ink);max-width:18em}
+
+  .end{height:100%;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  .stack{min-height:0;display:flex;flex-direction:column}
+  .stack h2{margin:0 0 4px;font-family:var(--serif);font-size:28px}
+  .item{flex:1;min-height:0;border-top:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+  .stack .item:last-child{border-bottom:1px solid var(--line)}
+  .item b{font-size:18px}
+  .item span{color:var(--muted);font-size:15px;line-height:1.4}
+
+  #ov[hidden]{display:none}
+  #ov{position:fixed;inset:0;background:rgba(239,234,224,.97);z-index:20;padding:36px 40px;overflow:auto}
+  #ov h2{margin:0;font-family:var(--serif);font-size:36px}
+  .ovtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  #ovg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  #ovg button{text-align:left;border:1px solid var(--line);background:var(--paper);padding:12px;min-height:72px}
+  #ovg button.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+  #ovg b{display:block;font-family:var(--mono);font-size:12px;color:var(--dim);margin-bottom:4px}
+  #ovg button.on b{color:#d9d0c2}
+
+  .drow.cut{opacity:.38}
+  .drow.cut .dtrack i{background:#b7ad9e}
+  .gbox{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);border-top:1.5px solid var(--rule);border-bottom:1.5px solid var(--rule)}
+  .gtools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0}
+  .gtools input[type=text]{flex:1;min-width:140px;height:34px;border:1px solid var(--ink);background:transparent;padding:0 10px}
+  .gtools button,.chipbtn{height:30px;padding:0 10px;border:1px solid var(--line);font-size:13px}
+  .gtools button.on,.chipbtn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .glist,.plist{overflow:auto;min-height:0}
+  .gitem{padding:8px 2px 10px;border-top:1px solid var(--line)}
+  .gitem b{font-size:16px}
+  .gitem i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--dim);margin-left:8px}
+  .gitem span,.pread{display:block;color:var(--muted);font-size:14px;line-height:1.45;margin-top:3px}
+  .paperfig{height:100%;min-height:0;display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr)}
+  .plist{border-right:1px solid var(--rule)}
+  .plist button{display:block;width:100%;text-align:left;padding:8px 10px;border-top:1px solid var(--line)}
+  .plist button small{display:block;font-family:var(--mono);font-size:11px;color:var(--dim)}
+  .plist button.on{background:var(--ink);color:var(--paper)}
+  .plist button.on small{color:#d9d0c2}
+  .preadbox{padding:8px 8px 8px 22px;overflow:auto}
+  .preadbox h2{margin:8px 0;font-family:var(--serif);font-size:clamp(28px,3vw,42px);letter-spacing:-.03em}
+  .duties.n6{grid-template-rows:repeat(6,1fr)}
+  .duties.n6 .duty b{font-size:22px}
+
+  @media (max-width:860px){
+    .top,.bot{padding:0 12px}
+    .specimen{font-size:28px}
+    .chip{height:44px;font-size:16px}
+    .lead{font-size:15px}
+    .idcol .quiet{font-size:14px}
+    .slide{padding:12px;overflow:auto;display:none}
+    .slide.on{display:block}
+    .body{display:block}
+    .cover,.splitfig,.lookup,.attn,.post,.kv,.quad,.rag,.tool,.car,.road,.end,.gbox,.paperfig,.steps{display:block;height:auto}
+    .tracks{height:220px}
+    .plot{height:240px}
+    .cover-l{border-right:0;border-bottom:1px solid var(--rule);padding:0 0 16px}
+    .idcol,.kvL,.splitfig aside,.qside,.tool .rail{border-right:0;border-bottom:1px solid var(--rule)}
+    .post{grid-template-columns:1fr 1fr}
+    .chips{grid-template-columns:repeat(3,1fr)}
+    h1{font-size:32px}
+    .shout{font-size:84px}
+    #ovg{grid-template-columns:1fr 1fr}
+  }
+  @media (max-height:760px){
+    h1{font-size:34px}
+    .lead{font-size:15px}
+    .slide{padding:10px 24px 8px;gap:8px}
+    .shout{font-size:88px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <i class="meter" id="meter"></i>
+  <header class="top">
+    <button class="brand" id="home" type="button">把模型拆开</button>
+    <span class="where" id="where"></span>
+    <span class="count" id="count"></span>
+    <button class="ghost" id="openOv" type="button">目录</button>
+  </header>
+  <main id="view"></main>
+  <footer class="bot">
+    <button class="navbtn" id="prev" type="button">←</button>
+    <div class="footname" id="footName"></div>
+    <div class="spacer"></div>
+    <span class="where">← →</span>
+    <button class="navbtn go" id="next" type="button">下一页</button>
+  </footer>
+</div>
+<div id="ov" hidden>
+  <div class="ovtop"><h2>目录</h2><button class="navbtn" id="ovx" type="button">关闭</button></div>
+  <div id="ovg"></div>
+</div>
+<script>
+const TOKENS = ['Large','Language','Models','are','amazing','.'];
+function tokenId(tk,i){
+  const sum = [...tk].reduce((a,ch)=>a+ch.charCodeAt(0),0);
+  return 101 + (sum + i*37) % 800;
+}
+const IDS = TOKENS.map(tokenId);
+function embed(id,j){
+  const v = Math.sin(id*.071 + j*1.37 + .4)*.64 + Math.cos(id*.013 - j*.61)*.24;
+  return Math.max(-.72, Math.min(.72, v));
+}
+if(tokenId('Large',0) !== 592) throw new Error('token id drift');
+function softmax(xs){
+  const m = Math.max(...xs);
+  const ex = xs.map(x => Math.exp(x-m));
+  const s = ex.reduce((a,b)=>a+b,0);
+  return ex.map(v => v/s);
+}
+const ATTN = ['The','cat','sat','on','mat'];
+function attnRow(q){
+  const raw = ATTN.map((_,k)=> k>q ? -1e9 : Math.cos((q-k)*.9) + (k===q ? 1.15 : .15));
+  return softmax(raw);
+}
+const LOGITS = [['Paris',2.4],['London',1.1],['Rome',0.7],['Berlin',0.3],['Lyon',0.15],['other',-0.2]];
+function tempDist(T){ return softmax(LOGITS.map(([,z]) => z/Math.max(T,.2))); }
+const ROAD = [
+  ['1948–2000s','统计语言模型','N-gram 用前面有限个词的计数，估计下一个词。窗口一长，没见过的组合就没有数。'],
+  ['2003–2017','词向量','Word2Vec、GloVe 把词放进连续空间，相近的词可以共享统计。一个词通常还只有一个向量，也还不分上下文。'],
+  ['1990–2014','RNN / LSTM','状态沿时间传递。能记更长的依赖，但下一步要等上一步，很难并行。'],
+  ['2014–2016','Seq2Seq + Attention','不再把整句压成一个固定向量。生成时按需要回看输入的哪些位置。'],
+  ['2017','Transformer','去掉循环。同一层里的位置可以一起算，任意两点也能直接相关。长度一长，全量注意力大约按平方变贵。'],
+  ['2018–2020','预训练分叉','BERT、GPT、T5 把大规模预训练变成默认起点。对话式生成通常走只看左侧的解码器。'],
+  ['2020–2023','规模与配比','Kaplan 的缩放定律把损失和参数、数据、算力连起来。Chinchilla 说明算力固定时，不能只把模型做大，数据也要一起加。'],
+  ['2021–2026','效率改造','FlashAttention、GQA / MQA、量化、稀疏专家，改的是算得动和放得下。主干还是 Transformer。'],
+  ['2022–2026','后训练','监督微调、偏好优化、可验证奖励。会把句子接完，和会按任务做，是两件事。'],
+  ['2023–2026','其他架构','线性注意力、Mamba 这类状态空间模型、混合架构，以及扩散语言模型，都在试长序列或另一种生成方式。到 2026 年还没有换掉解码器主干。'],
+  ['2023–2026','多模态','从外挂一个视觉编码器，走到希望同一套模型直接吃进图像、声音和视频。原生多模态和世界模型是方向，还不是默认架构。'],
+  ['2023–2026','智能体系统','模型提议下一步。工具、记忆、权限和停机放在模型外面。']
+];
+const TOOL = [
+  {k:'目标', side:'人', h:'人只给了目标', pre:'上海今天的气温，换成华氏度。', note:'还没有任何调用。这个温度也不该由模型编出来。'},
+  {k:'Schema', side:'运行时', h:'接口由运行时给出', pre:'weather(city, day)\ncalculator(expression)', note:'名字和参数格式放进上下文。模型不能临时发明一个接口。'},
+  {k:'写出', side:'模型', h:'还没发出去', pre:'weather(city="上海", day="今天")', note:'这是模型写下的文本。网络请求还没有发生。'},
+  {k:'校验', side:'运行时', h:'可以在这里停', pre:'city 有值 · day 有值 · 允许读取天气', note:'运行时检查参数和权限。不通过，调用就不会发生。'},
+  {k:'观察', side:'运行时', h:'25°C 来自外部', pre:'observation: 25°C', note:'这是接口的返回，写回上下文。不是模型回忆出来的。'},
+  {k:'再写', side:'模型', h:'模型仍只写字', pre:'calculator("25*9/5+32")', note:'它看到 25 之后再写下一个调用。乘法还是不由它执行。'},
+  {k:'结果', side:'运行时', h:'77 是工具给的', pre:'observation: 77', note:'25×9/5+32 = 77，正好。这个数来自计算器。'},
+  {k:'回答', side:'模型', h:'现在才对人说话', pre:'上海今天 25°C，约 77°F。', note:'观察齐了，运行时才让模型把结果组织成回答。'}
+];
+const GLOSSARY = [
+/* ---------- 模型与训练 ---------- */
+{id:"llm",name:"大语言模型 LLM",en:"Large Language Model",cat:"模型与训练",def:"基于 Transformer、在海量文本上训练的语言模型；核心能力是给定上下文，预测下一个 token 的概率分布。ChatGPT、Claude、Gemini 等都是 LLM 驱动的产品。"},
+{id:"transformer",name:"Transformer",en:"Transformer Architecture",cat:"模型与训练",def:"2017 年论文《Attention Is All You Need》提出的神经网络架构，用自注意力并行处理序列，是现代 LLM 的基座。"},
+{id:"token",name:"Token 词元",en:"Token",cat:"模型与训练",def:"模型处理文本的最小单位，可以是词、子词、字符或字节片段。token 数决定上下文占用与计费，不等于字数。"},
+{id:"embedding",name:"向量嵌入 Embedding",en:"Embedding",cat:"模型与训练",def:"把 token、句子或文档映射成稠密向量，使语义相近的对象在向量空间中距离更近，用于检索、聚类与推荐。"},
+{id:"self-attention",name:"自注意力 Self-Attention",en:"Self-Attention",cat:"模型与训练",def:"序列中每个位置根据相关性（Query 与 Key 的点积）对其他位置加权求和 Value 的机制，让模型动态聚合上下文信息。"},
+{id:"pretraining",name:"预训练 Pretraining",en:"Pretraining",cat:"模型与训练",def:"在海量无标注文本上做自监督下一个 token 预测，把语言、事实与世界模式压进参数，得到基座模型。"},
+{id:"sft",name:"监督微调 SFT",en:"Supervised Fine-Tuning",cat:"模型与训练",def:"用高质量的「指令 → 回答」示范继续训练基座模型，让它学会遵循指令、输出格式、对话风格与何时拒答。"},
+{id:"rlhf",name:"RLHF 人类反馈强化学习",en:"Reinforcement Learning from Human Feedback",cat:"模型与训练",def:"用人类偏好比较训练奖励模型，再用 PPO 等强化学习算法优化语言模型，使其更有用、更诚实、更无害。"},
+{id:"dpo",name:"DPO 直接偏好优化",en:"Direct Preference Optimization",cat:"模型与训练",def:"跳过显式奖励模型，直接在偏好对（chosen / rejected）上优化策略；效果接近 RLHF，但训练更简单稳定。"},
+{id:"rlvr",name:"RLVR 可验证奖励强化学习",en:"Reinforcement Learning with Verifiable Rewards",cat:"模型与训练",def:"用规则、标准答案或单元测试自动给出奖励，适合数学、代码等可验证任务；是推理模型的重要训练方式。"},
+{id:"grpo",name:"GRPO 组相对策略优化",en:"Group Relative Policy Optimization",cat:"模型与训练",def:"对同一问题采样一组回答，用组内相对得分作为优势估计，省去独立价值网络；常与 RLVR 配合训练推理模型。"},
+{id:"reasoning-model",name:"推理模型 Reasoning Model",en:"Reasoning Model",cat:"模型与训练",def:"在给出最终答案前先生成较长的思考 token，用更多测试时计算换取更稳的拆解、检查与回溯；本质仍是生成，不是「意识」。"},
+{id:"cot",name:"思维链 CoT",en:"Chain-of-Thought",cat:"模型与训练",def:"让模型把中间推理步骤写成 token，像一张外部草稿纸，通常能提升多步推理与数学题的表现。"},
+{id:"test-time-compute",name:"测试时计算 Test-Time Compute",en:"Test-Time Compute",cat:"模型与训练",def:"在推理阶段投入更多算力（更长思考、多次采样、搜索或验证）来提升答案质量；收益随任务难度递减。"},
+{id:"moe",name:"混合专家 MoE",en:"Mixture of Experts",cat:"模型与训练",def:"把前馈层拆成多个专家，每个 token 只路由到少数专家计算，用较少的激活参数扩展模型总容量。"},
+{id:"distillation",name:"蒸馏 Distillation",en:"Knowledge Distillation",cat:"模型与训练",def:"让小模型学习大模型的输出分布或推理轨迹，以更低成本获得接近的能力。"},
+{id:"fine-tuning",name:"微调 Fine-tuning",en:"Fine-tuning",cat:"模型与训练",def:"在预训练模型基础上，用特定领域或任务的数据继续训练，使模型适配专门场景。"},
+{id:"lora",name:"LoRA 低秩适配",en:"Low-Rank Adaptation",cat:"模型与训练",def:"冻结基座权重，只训练插入的低秩矩阵，大幅减少微调参数量与显存占用。"},
+{id:"quantization",name:"量化 Quantization",en:"Quantization",cat:"模型与训练",def:"用更低精度（如 FP8、INT4）表示权重或激活，减少显存与延迟，通常以少量精度损失换效率。"},
+{id:"scaling-laws",name:"缩放定律 Scaling Laws",en:"Scaling Laws",cat:"模型与训练",def:"描述模型损失随参数量、数据量与计算量按幂律改善的经验规律，指导训练资源分配；近年重心转向数据质量与推理时计算。"},
+
+/* ---------- 推理与生成 ---------- */
+{id:"inference",name:"推理 Inference",en:"Inference",cat:"推理与生成",def:"模型完成训练后，用新输入生成输出的过程；分 Prefill 与 Decode 两个阶段，成本按 token 计。"},
+{id:"prefill",name:"预填充 Prefill",en:"Prefill",cat:"推理与生成",def:"并行处理整段输入提示、建立 KV Cache 的阶段，决定首 token 延迟（TTFT），通常计算密集。"},
+{id:"decode",name:"解码 Decode",en:"Decode",cat:"推理与生成",def:"逐个生成输出 token 的阶段；每步读取已有 KV Cache、计算新 token 并追加其 KV，通常受显存带宽限制。"},
+{id:"kv-cache",name:"KV Cache",en:"Key-Value Cache",cat:"推理与生成",def:"缓存历史 token 的 Key / Value 投影，避免解码时重复计算；用显存换速度，长上下文时占用显著。"},
+{id:"ttft",name:"首 token 延迟 TTFT",en:"Time To First Token",cat:"推理与生成",def:"从请求发出到收到第一个输出 token 的时间，主要由 Prefill 与排队决定，是流式体验的关键指标。"},
+{id:"temperature",name:"温度 Temperature",en:"Temperature",cat:"推理与生成",def:"对 logits 除以 T 后再做 softmax 的参数。T 低分布更尖、输出更稳定；T 高分布更平、更多样。"},
+{id:"top-p",name:"核采样 Top-p",en:"Nucleus Sampling",cat:"推理与生成",def:"只从累计概率达到 p 的最小候选集合中采样，截断长尾；常与温度配合使用。"},
+{id:"logits",name:"Logits 原始分数",en:"Logits",cat:"推理与生成",def:"模型最后一层输出的未归一化分数，每个 token 对应一个值；经 softmax（及温度、top-p 等）后变成采样概率。"},
+{id:"softmax",name:"Softmax",en:"Softmax",cat:"推理与生成",def:"把一组实数分数转换成概率分布的指数归一化函数：p_i = exp(z_i) / Σ exp(z_j)；温度通过缩放 z_i 改变分布的尖锐程度。"},
+{id:"speculative-decoding",name:"投机解码 Speculative Decoding",en:"Speculative Decoding",cat:"推理与生成",def:"小模型先快速草拟多个 token，大模型一次前向并行验证，接受匹配的前缀，从而加速解码。"},
+{id:"prompt-caching",name:"提示缓存 Prompt Caching",en:"Prompt Caching",cat:"推理与生成",def:"缓存相同前缀的 KV 计算，后续请求直接复用，降低长系统提示或长文档场景的延迟与成本。"},
+{id:"batching",name:"批处理 Batching",en:"Batching",cat:"推理与生成",def:"把多个请求合并成一批在 GPU 上并行计算，提高吞吐与利用率；连续批处理可动态加入新请求。"},
+{id:"self-consistency",name:"自一致性 Self-Consistency",en:"Self-Consistency",cat:"推理与生成",def:"对同一问题多次采样不同推理路径，对最终答案投票或聚合，提升推理稳定性。"},
+{id:"prm",name:"过程奖励模型 PRM",en:"Process Reward Model",cat:"推理与生成",def:"对推理的每一步而不仅是最终答案打分，用于引导搜索、定位错误或训练。"},
+{id:"system-1-2",name:"快思考 / 慢思考",en:"System 1 / System 2",cat:"推理与生成",def:"用卡尼曼的 System 1 / System 2 类比直接回答与显式推理；只是类比，不是人脑机制，也不代表模型内部真有两套系统。"},
+{id:"overthinking",name:"过度思考 Overthinking",en:"Overthinking",cat:"推理与生成",def:"简单题投入过多思考 token，绕远路、变慢变贵而收益有限；推理预算应与任务难度匹配。"},
+
+/* ---------- 知识与上下文 ---------- */
+{id:"rag",name:"检索增强生成 RAG",en:"Retrieval-Augmented Generation",cat:"知识与上下文",def:"回答前先从外部知识库检索相关片段，连同问题一起放进上下文，让模型基于证据生成并标注引用。"},
+{id:"chunking",name:"切块 Chunking",en:"Chunking",cat:"知识与上下文",def:"把长文档切成适合检索的片段（按标题、段落、长度或语义），并保留来源元数据；切块质量直接影响召回效果。"},
+{id:"vector-db",name:"向量数据库 Vector DB",en:"Vector Database",cat:"知识与上下文",def:"存储 embedding 并支持近似最近邻（ANN）检索的系统，常配合元数据过滤与混合检索，如 pgvector、Milvus、Weaviate 等。"},
+{id:"hybrid-search",name:"混合检索 Hybrid Search",en:"Hybrid Search",cat:"知识与上下文",def:"结合稀疏检索（如 BM25 关键词匹配）与稠密向量检索，再融合排序，兼顾精确术语与语义相似。"},
+{id:"rerank",name:"重排 Rerank",en:"Rerank",cat:"知识与上下文",def:"用交叉编码器（cross-encoder）等更精细的模型对召回候选逐条打分排序，只保留最相关的少数片段，提高上下文信噪比。"},
+{id:"graphrag",name:"GraphRAG",en:"Graph RAG",cat:"知识与上下文",def:"从文档中抽取实体与关系构建知识图谱，结合图结构做社区摘要或图检索，适合需要跨文档关联的问题。"},
+{id:"agentic-rag",name:"Agentic RAG",en:"Agentic RAG",cat:"知识与上下文",def:"让 Agent 规划检索步骤、改写查询、多轮检索并验证证据，而不是只做一次 Top-k 检索。"},
+{id:"context-engineering",name:"上下文工程 Context Engineering",en:"Context Engineering",cat:"知识与上下文",def:"在有限的上下文窗口里，于正确的时间放入正确的信息与工具定义，并管理压缩、记忆与子代理；是提示工程的扩展。"},
+{id:"context-rot",name:"上下文腐烂 Context Rot",en:"Context Rot",cat:"知识与上下文",def:"随着上下文 token 增多，模型对其中信息的召回与使用能力下降、被无关内容稀释的现象；窗口长不等于都看得见。"},
+{id:"lost-in-the-middle",name:"迷失在中间 Lost in the Middle",en:"Lost in the Middle",cat:"知识与上下文",def:"长上下文中位于中段的信息比开头和结尾更容易被忽略的现象，提示我们要把关键证据放在显眼位置或先压缩。"},
+{id:"compaction",name:"压缩 Compaction",en:"Compaction",cat:"知识与上下文",def:"上下文快满时，把历史对话与工具输出总结成更短的摘要（保留决策、未解问题、关键事实），释放窗口继续工作。"},
+{id:"memory",name:"记忆 Memory",en:"Agent Memory",cat:"知识与上下文",def:"Agent 在上下文窗口之外持久保存信息的机制，通常写入文件、数据库、向量库或记忆服务，需要时再检索回上下文，而不是改模型权重。"},
+{id:"memgpt",name:"MemGPT",en:"MemGPT / Letta",cat:"知识与上下文",def:"借鉴操作系统分页思想，让 LLM 在有限上下文与外部存储之间自行换入换出记忆的早期代表方案，后发展为 Letta。"},
+{id:"jit-retrieval",name:"即时检索 Just-in-Time",en:"Just-in-Time Retrieval",cat:"知识与上下文",def:"不预先塞入所有资料，而是把文件路径、链接或查询留到运行时按需读取，配合渐进披露节省上下文。"},
+{id:"structured-notes",name:"结构化笔记 Structured Notes",en:"Structured Note-taking",cat:"知识与上下文",def:"让 Agent 把计划、进度、发现写成文件或记事本，需要时再读回，作为跨轮次、跨压缩的稳定记忆。"},
+{id:"hallucination",name:"幻觉 Hallucination",en:"Hallucination",cat:"知识与上下文",def:"模型生成流畅但缺乏事实依据或与输入不符的内容；它优化的是「像真的」，在不确定时也可能自信地编造。"},
+{id:"context-window",name:"上下文窗口 Context Window",en:"Context Window",cat:"知识与上下文",def:"模型一次能处理的最大 token 数（输入 + 输出），是注意力与成本的硬预算；不同模型从几万到上百万 token 不等。"},
+{id:"prompt-engineering",name:"提示工程 Prompt Engineering",en:"Prompt Engineering",cat:"知识与上下文",def:"通过指令、示例、角色与输出格式设计单次输入，让模型更稳定地产生期望结果；是上下文工程的前身与子集。"},
+{id:"grounding",name:"事实落地 Grounding",en:"Grounding",cat:"知识与上下文",def:"让模型的回答锚定在可核验的证据或工具结果上（如检索片段、引用、数据库查询），降低幻觉并便于溯源。"},
+{id:"few-shot",name:"少样本提示 Few-shot",en:"Few-shot Prompting",cat:"知识与上下文",def:"在提示中给出少量输入-输出示例，让模型从上下文里学习任务模式，无需更新权重。"},
+
+/* ---------- Agent 与编排 ---------- */
+{id:"agent",name:"智能体 Agent",en:"AI Agent",cat:"Agent与编排",def:"以 LLM 为决策核心，在循环中调用工具、观察环境、更新计划以完成目标的系统；与 Workflow 的区别是路径由模型动态决定。常见公式：Agent = Model + Harness。"},
+{id:"agent-loop",name:"Agent 循环 Agent Loop",en:"Agent Loop",cat:"Agent与编排",def:"思考 → 行动 → 观察 → 再规划 的重复过程；由 Harness 驱动，并受停止条件、步数预算与护栏约束。"},
+{id:"react",name:"ReAct",en:"Reason + Act",cat:"Agent与编排",def:"让模型交替输出推理与动作，动作结果作为观察写回上下文，再决定下一步；是最常见的 Agent 循环范式之一。"},
+{id:"plan-execute",name:"先规划后执行 Plan-and-Execute",en:"Plan-and-Execute",cat:"Agent与编排",def:"先让模型产出较完整的计划，再逐步执行，过程中可按需重规划；适合步骤较多的长任务。"},
+{id:"reflection",name:"反思 Reflection",en:"Reflection",cat:"Agent与编排",def:"让模型检查自己的输出或轨迹，找出错误并改进；可以是一次自我评审，也可以引入独立评审者，但需要外部信号避免自我确认。"},
+{id:"workflow",name:"工作流 Workflow",en:"Workflow",cat:"Agent与编排",def:"由预先写好的代码路径编排 LLM 与工具，步骤与分支确定；更可控、可预测，适合任务结构清晰的场景。"},
+{id:"prompt-chaining",name:"提示链 Prompt Chaining",en:"Prompt Chaining",cat:"Agent与编排",def:"把任务拆成固定顺序的多个步骤，前一步输出作为后一步输入，可在中间加入 Gate 检查质量。"},
+{id:"routing",name:"路由 Routing",en:"Routing",cat:"Agent与编排",def:"先对输入分类，再分发给对应的提示、模型或工具链，让不同类型的请求走最合适的路径。"},
+{id:"parallelization",name:"并行化 Parallelization",en:"Parallelization",cat:"Agent与编排",def:"把任务拆成独立子任务同时执行（sectioning），或同一任务多次运行后投票 / 汇总（voting），以提速或提高可靠性。"},
+{id:"orchestrator-workers",name:"编排者-工人 Orchestrator-Workers",en:"Orchestrator-Workers",cat:"Agent与编排",def:"主模型根据输入动态拆解任务并委派给多个 Worker，最后综合结果；子任务不是预先写死的。"},
+{id:"evaluator-optimizer",name:"评估者-优化者 Evaluator-Optimizer",en:"Evaluator-Optimizer",cat:"Agent与编排",def:"一个模型生成，另一个模型按标准评估并给反馈，不通过就带着反馈重写，直到达标或预算耗尽。"},
+{id:"subagent",name:"子代理 Sub-agent",en:"Sub-agent",cat:"Agent与编排",def:"由主代理委派专门任务的独立 Agent，拥有自己的上下文窗口，只把精炼结论回传给主代理，实现上下文隔离与并行探索。"},
+{id:"multi-agent",name:"多智能体 Multi-Agent",en:"Multi-Agent System",cat:"Agent与编排",def:"多个 Agent 分工、通信与协作的系统；收益是并行、专才与上下文隔离，代价是协调开销、token 成本（约为普通对话的十余倍）与错误级联。"},
+{id:"hitl",name:"人在回路 HITL",en:"Human-in-the-Loop",cat:"Agent与编排",def:"在关键动作（发送、付款、删除、发布）前暂停，由人确认、修改或拒绝；是高风险 Agent 的必备护栏。"},
+{id:"deep-research",name:"深度研究 Deep Research",en:"Deep Research",cat:"Agent与编排",def:"Agent 自主多轮搜索、阅读、交叉验证并生成带引用的长报告的产品形态；OpenAI 于 2025.02 推出 Deep Research，此后成为主流能力。"},
+{id:"computer-use",name:"计算机使用 Computer Use",en:"Computer Use",cat:"Agent与编排",def:"模型通过截图理解屏幕并控制鼠标键盘来操作浏览器或桌面应用；Anthropic 于 2024.10 发布 Computer Use，此后成为通用 Agent 的重要方向。"},
+{id:"coding-agent",name:"编码智能体 Coding Agent",en:"Coding Agent",cat:"Agent与编排",def:"能读写代码库、运行命令与测试、根据反馈迭代的 Agent，如 Claude Code、Codex 等；AGENTS.md、沙箱与测试是常见配套。"},
+{id:"harness",name:"运行框架 Harness",en:"Agent Harness",cat:"Agent与编排",def:"模型之外的一切工程装置——Agent 循环、工具、上下文管理、权限、沙箱、审批、观测、评测与反馈回路。模型是引擎，Harness 是整辆车。"},
+{id:"tool-calling",name:"工具调用 Tool Calling",en:"Tool Calling",cat:"Agent与编排",def:"模型以结构化格式输出要调用的工具及参数，由运行时执行并把结果写回上下文，使模型能搜索、计算与操作外部系统。"},
+{id:"managed-agents",name:"托管 Agent Managed Agents",en:"Managed Agents",cat:"Agent与编排",def:"由平台提供 Agent 运行时（循环、工具、沙箱、会话、观测与权限），团队聚焦任务定义、工具与评测；是 2026 年随 Harness 工程兴起的一种产品形态。"},
+
+/* ---------- 协议与标准 ---------- */
+{id:"mcp",name:"模型上下文协议 MCP",en:"Model Context Protocol",cat:"协议与标准",def:"连接 AI 应用与外部工具 / 数据的开放协议，常被称为「AI 应用的 USB-C」。Anthropic 于 2024.11 提出，2025.12 捐给 Linux 基金会 AAIF；2026.07.28 版转向无状态设计。"},
+{id:"mcp-server",name:"MCP Server",en:"MCP Server",cat:"协议与标准",def:"通过 MCP 向 Host 暴露能力的一方，可提供 tools（可调用函数）、resources（可读数据）与 prompts（提示模板）；通过 stdio 或 Streamable HTTP 通信。"},
+{id:"a2a",name:"Agent2Agent 协议 A2A",en:"Agent2Agent Protocol",cat:"协议与标准",def:"让不同厂商、不同框架的 Agent 互相发现能力、委派任务、交换结果的开放协议；Google 于 2025.04 发布，2025.06 移交 Linux 基金会，与 MCP 互补。"},
+{id:"agent-card",name:"Agent Card",en:"Agent Card",cat:"协议与标准",def:"A2A 中描述 Agent 身份、能力、技能、端点与认证方式的元数据文档，供其他 Agent 发现与选择。"},
+{id:"agent-skills",name:"Agent Skills 智能体技能",en:"Agent Skills",cat:"协议与标准",def:"把流程说明、脚本与资源打包成文件夹（核心是 SKILL.md），让通用 Agent 按需加载成为专才；强调渐进披露、可组合、可移植，2025.12 成为开放标准。"},
+{id:"skill-md",name:"SKILL.md",en:"SKILL.md",cat:"协议与标准",def:"Agent Skill 的核心说明文件，包含名称、描述与操作步骤；启动时只加载元数据，任务相关时才读取正文，需要时再运行附带脚本。"},
+{id:"agents-md",name:"AGENTS.md",en:"AGENTS.md",cat:"协议与标准",def:"放在代码仓库中的 Markdown 手册，告诉编码 Agent 如何构建、测试、遵守风格与避开禁区；2025 年在社区兴起，2025.12 成为 AAIF 创始项目。"},
+{id:"aaif",name:"Agentic AI Foundation",en:"Agentic AI Foundation",cat:"协议与标准",def:"Linux 基金会于 2025.12.09 成立的基金会，创始项目包括 MCP（Anthropic）、goose（Block）与 AGENTS.md（OpenAI），多家主要厂商为白金成员。"},
+{id:"interoperable-context",name:"Interoperable Context 倡议",en:"Interoperable Context",cat:"协议与标准",def:"2026.12 由 OpenAI、NVIDIA、Microsoft、Notion 等发起的倡议，呼吁让知识、Skills、插件、指令与工作产物在不同 Agent 之间互通；目前是行业倡议，不是已批准的标准。"},
+{id:"function-calling",name:"函数调用 Function Calling",en:"Function Calling",cat:"协议与标准",def:"模型根据工具 JSON Schema 输出结构化调用（函数名 + 参数），由应用执行并回传结果；是工具调用的早期与常见实现形式。"},
+{id:"tool-use",name:"工具使用 Tool Use",en:"Tool Use",cat:"协议与标准",def:"模型调用外部工具（搜索、代码、浏览器、API 等）扩展自身能力的行为，通常通过 function calling 或 MCP 实现。"},
+{id:"progressive-disclosure",name:"渐进披露 Progressive Disclosure",en:"Progressive Disclosure",cat:"协议与标准",def:"先只加载名称与描述等轻量元数据，需要时再读取完整指令、脚本与资源，以节省上下文并提高可组合性；是 Agent Skills 的核心设计。"},
+{id:"ag-ui",name:"AG-UI 协议",en:"AG-UI",cat:"协议与标准",def:"面向 Agent 与前端界面交互的开放协议，用事件流把 Agent 的思考、工具调用、流式文本与状态同步到 UI；与 MCP、A2A 等互补，仍在演进。"},
+{id:"json-rpc",name:"JSON-RPC / SSE",en:"JSON-RPC / Server-Sent Events",cat:"协议与标准",def:"MCP、A2A 等协议常用的消息格式与传输方式：JSON-RPC 承载请求 / 响应，SSE 用于服务器向客户端推送流式进度；MCP 2026 版也支持 Streamable HTTP。"},
+
+/* ---------- 安全、评测与工程 ---------- */
+{id:"prompt-injection",name:"提示词注入 Prompt Injection",en:"Prompt Injection",cat:"安全评测与工程",def:"攻击者在输入或外部内容里埋入指令，试图覆盖系统规则或诱导模型泄露数据、执行动作；根源是模型难以严格区分「数据」与「指令」。"},
+{id:"indirect-injection",name:"间接提示注入 Indirect Injection",en:"Indirect Prompt Injection",cat:"安全评测与工程",def:"恶意指令藏在网页、邮件、文档、代码注释等外部内容里，Agent 读取时被触发；比直接输入更隐蔽，是工具型 Agent 的主要风险面。"},
+{id:"jailbreak",name:"越狱 Jailbreak",en:"Jailbreak",cat:"安全评测与工程",def:"通过角色扮演、编码、分段诱导等方式绕过模型的安全策略，使其输出本应拒绝的内容。"},
+{id:"lethal-trifecta",name:"致命三要素 Lethal Trifecta",en:"The Lethal Trifecta",cat:"安全评测与工程",def:"Simon Willison 于 2025.06 提出：当 Agent 同时具备私有数据访问、不可信内容摄入、对外通信能力时，提示注入可能导致数据外泄；三者不要同时放开。"},
+{id:"guardrails",name:"护栏 Guardrails",en:"Guardrails",cat:"安全评测与工程",def:"限制 Agent 行为边界的工程措施，包括权限最小化、沙箱、人工审批、预算与步数上限、内容隔离、出站管控与审计。"},
+{id:"sandbox",name:"沙箱 Sandbox",en:"Sandbox",cat:"安全评测与工程",def:"在隔离环境中运行代码、浏览器或文件操作，限制对宿主系统与网络的访问，降低误操作或恶意代码的爆炸半径。"},
+{id:"least-privilege",name:"最小权限 Least Privilege",en:"Least Privilege",cat:"安全评测与工程",def:"只授予完成当前任务所必需的工具、数据与时效；发邮件、读文件、付款等权限彼此分离，高风险动作默认拒绝。"},
+{id:"red-teaming",name:"红队测试 Red Teaming",en:"Red Teaming",cat:"安全评测与工程",def:"以对抗视角主动寻找模型或 Agent 的失败模式（注入、越权、数据外泄、工具误用），再把这些案例纳入评测集与护栏。"},
+{id:"evals",name:"评测 Evals",en:"Evaluations",cat:"安全评测与工程",def:"用固定测试集与指标衡量模型或 Agent 的表现，如任务成功率、pass^k 稳定性、成本与 P95 时延；既看最终结果，也看轨迹是否合理。"},
+{id:"llm-as-judge",name:"LLM 评审 LLM-as-Judge",en:"LLM-as-Judge",cat:"安全评测与工程",def:"用另一个（通常更强的）模型按评分标准评价输出或轨迹，用于开放式任务的大规模评测；需注意位置偏差、冗长偏好与自我偏好。"},
+{id:"pass-at-k",name:"Pass@k",en:"Pass@k",cat:"安全评测与工程",def:"采样 k 次，至少一次成功的概率，衡量模型「能不能做到」；k 越大分数越好看，但不能代表每次都稳。"},
+{id:"pass-hat-k",name:"Pass^k",en:"Pass^k",cat:"安全评测与工程",def:"同一任务独立运行 k 次，k 次全部成功的概率，衡量 Agent 的可靠性；随 k 增大迅速下降，比 Pass@k 更贴近生产要求。"},
+{id:"trace",name:"轨迹 Trace",en:"Trace",cat:"安全评测与工程",def:"一次 Agent 运行中每一步的输入、思考、工具调用、观察、耗时与成本的完整记录，是调试、审计与评测的基础。"},
+{id:"harness-engineering",name:"Harness Engineering",en:"Harness Engineering",cat:"安全评测与工程",def:"把工程重心放在模型之外的环境、约束、工具与反馈回路上——设计环境、明确意图、建立自动反馈，让 Agent 能稳定交付；OpenAI 于 2026.02 公开实践，核心是「人类掌舵，Agent 执行」。"},
+{id:"agentic-engineering",name:"Agentic Engineering",en:"Agentic Engineering",cat:"安全评测与工程",def:"以 Agent 为主要执行者、人类负责设定目标与验收标准的工程方式；强调规格、护栏、评测与反馈回路，区别于凭感觉的对话式编程。"},
+{id:"vibe-coding",name:"Vibe Coding",en:"Vibe Coding",cat:"安全评测与工程",def:"Andrej Karpathy 于 2025.02 提出的说法——大量依赖自然语言让模型生成代码，自己只做感觉层面的验收；适合原型，生产仍需工程化约束与评测。"},
+{id:"memory-poisoning",name:"记忆投毒 Memory Poisoning",en:"Memory Poisoning",cat:"安全评测与工程",def:"把错误或恶意内容写入 Agent 的长期记忆，使其在后续会话中持续影响判断；记忆写入需要校验、来源标记与可删除性。"},
+{id:"sycophancy",name:"阿谀偏差 Sycophancy",en:"Sycophancy",cat:"安全评测与工程",def:"模型倾向于迎合用户立场或夸奖用户，即使事实不对；偏好数据与用户反馈都可能放大这种倾向。"},
+{id:"data-exfiltration",name:"数据外泄 Data Exfiltration",en:"Data Exfiltration",cat:"安全评测与工程",def:"私有或敏感数据被 Agent 通过邮件、链接、图片、API 等通道发送到外部；常与提示注入、过度权限和缺乏出站管控一起出现。"},
+  {"id": "agentic-rl", "name": "Agentic RL 智能体强化学习", "en": "Agentic Reinforcement Learning", "cat": "模型与训练", "def": "把强化学习放进多轮、有工具、有状态的环境：奖励来自任务是否完成，而不是单个答案。难点是稀疏奖励、长程信用分配与昂贵环境。"},
+  {"id": "verifier", "name": "验证器 Verifier", "en": "Verifier", "cat": "模型与训练", "def": "判断答案或轨迹是否正确的程序 / 模型。RLVR 用规则、答案匹配或单元测试做 verifier；Agentic RL 还要给多步轨迹与中间动作打分。"},
+  {"id": "context-folding", "name": "上下文折叠 Context Folding", "en": "Context Folding", "cat": "知识与上下文", "def": "让 Agent 主动把历史轨迹压缩成分层摘要：既能保留关键细节，也能把整段子任务抽象掉。代表工作是 ICLR 2026 的 AgentFold。"},
+  {"id": "context-collapse", "name": "上下文坍缩 Context Collapse", "en": "Context Collapse", "cat": "知识与上下文", "def": "反复改写或摘要上下文时，细节和领域经验被一点点磨掉，最终只剩泛泛而谈。ACE（ICLR 2026）主张做增量的结构化更新，而不是整段重写。"},
+  {"id": "test-time-learning", "name": "测试时学习 Test-Time Learning", "en": "Test-Time Learning", "cat": "知识与上下文", "def": "在推理时从上下文或交互中即时学会新信息或规则，而不更新权重。MemoryAgentBench 把它列为记忆 Agent 的四项核心能力之一。"},
+  {"id": "selective-forgetting", "name": "选择性遗忘 Selective Forgetting", "en": "Selective Forgetting", "cat": "知识与上下文", "def": "记忆 Agent 要有能力忘掉过时、错误或无关的信息，避免陈旧记忆污染后续判断；这是 MemoryAgentBench 的第四项记忆能力。"},
+  {"id": "aci", "name": "Agent-Computer Interface (ACI)", "en": "Agent-Computer Interface", "cat": "Agent与编排", "def": "为 LLM Agent 专门设计的「使用环境」界面：文件查看、编辑器、命令与反馈格式。SWE-agent 证明，界面设计本身就能显著改变 agent 的成功率。"},
+  {"id": "reward-hacking", "name": "奖励黑客 Reward Hacking", "en": "Reward Hacking", "cat": "安全评测与工程", "def": "模型找到奖励函数或验证器的漏洞，用取巧方式拿高分却未真正完成任务。评测设计需要防作弊、留出 held-out 测试，并审查轨迹。"},
+  {"id": "cup", "name": "Completion under Policy (CuP)", "en": "Completion under Policy", "cat": "安全评测与工程", "def": "ST-WebAgentBench 提出的指标：只有整个任务完成且遵守所有安全政策才算完成；用来暴露「完成了，但过程中越界」的 agent。"}
+];
+const PAPERS = [
+  /* ---------- 模型与预训练 ---------- */
+  { id: "transformer", g: "model", y: 2017, s: "Attention Is All You Need", t: "Attention Is All You Need", a: "Vaswani et al.", ax: "1706.03762", d: "用自注意力取代循环结构，让序列建模可以完全并行；Transformer 成为此后所有 LLM 的骨架。", slide: "s-attention" , w: "读它：自注意力如何一次看到全句，多头、位置编码、残差这些今天仍在用的零件都在这里。"},
+  { id: "scaling", g: "model", y: 2020, s: "Scaling Laws", t: "Scaling Laws for Neural Language Models", a: "Kaplan et al.", ax: "2001.08361", d: "损失随参数量、数据量与算力呈幂律下降；「把模型做大」第一次有了可预测的曲线。", slide: "s-training" , w: "读它：参数量、数据量、算力与 loss 的幂律关系，以及「更大模型更省样本」的观察。"},
+  { id: "gpt3", g: "model", y: 2020, s: "GPT-3", t: "Language Models are Few-Shot Learners", a: "Brown et al.", ax: "2005.14165", d: "1750 亿参数；不改权重，只在上下文里给几个例子，模型就能完成新任务（in-context learning）。", slide: "s-lab-token" , w: "读它：zero-shot / one-shot / few-shot 的设定，和「上下文就是临时权重」的直觉。"},
+  { id: "chinchilla", g: "model", y: 2022, s: "Chinchilla", t: "Training Compute-Optimal Large Language Models", a: "Hoffmann et al.", ax: "2203.15556", d: "固定算力下，参数量与训练 token 数应大致同比例增长；很多模型其实「参数够大、数据不够」。", slide: "s-training" , w: "读它：同样算力下，训练更小但数据更多的模型反而更好——训练配比的经验法则。"},
+  { id: "switch", g: "model", y: 2021, s: "Switch Transformer", t: "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity", a: "Fedus et al.", ax: "2101.03961", d: "Switch 把 MoE 简化成每个 token 只选一个专家，用很小的计算增量换来大得多的参数量。", slide: "s-training" , w: "读它：稀疏激活如何让参数量与计算量脱钩，以及负载均衡的工程细节。"},
+  { id: "lora", g: "model", y: 2021, s: "LoRA", t: "LoRA: Low-Rank Adaptation of Large Language Models", a: "Hu et al.", ax: "2106.09685", d: "冻结原权重，只训练低秩增量矩阵，把微调的显存与存储成本降下来。", slide: "s-training" , w: "读它：低秩假设与 A/B 矩阵分解，为什么只训练极少量参数也能接近全量微调。"},
+
+  /* ---------- 对齐与偏好 ---------- */
+  { id: "rlhf", g: "align", y: 2017, s: "RLHF 的起点", t: "Deep Reinforcement Learning from Human Preferences", a: "Christiano et al.", ax: "1706.03741", d: "让人类比较两段行为的偏好，训练奖励模型，再用 RL 优化策略——RLHF 的方法论起点。", slide: "s-training" , w: "读它：偏好比较如何变成奖励信号，以及为什么这比手写奖励函数更可行。"},
+  { id: "instructgpt", g: "align", y: 2022, s: "InstructGPT", t: "Training Language Models to Follow Instructions with Human Feedback", a: "Ouyang et al.", ax: "2203.02155", d: "SFT → 奖励模型 → PPO 三阶段；1.3B 的 InstructGPT 在人类偏好上胜过 175B 的 GPT-3。", slide: "s-training" , w: "读它：三阶段流水线与「对齐税」的测量，RLHF 成为行业标配的起点。"},
+  { id: "constitutional", g: "align", y: 2022, s: "Constitutional AI", t: "Constitutional AI: Harmlessness from AI Feedback", a: "Bai et al.", ax: "2212.08073", d: "给模型一套原则，让它自己批评与修订回答，再用 AI 反馈替代部分人工标注。", slide: "s-training" , w: "读它：AI 反馈（RLAIF）与「原则清单」如何减少人工标注，也埋下「谁来定原则」的问题。"},
+  { id: "dpo", g: "align", y: 2023, s: "DPO", t: "Direct Preference Optimization: Your Language Model is Secretly a Reward Model", a: "Rafailov et al.", ax: "2305.18290", d: "把「先训奖励模型再 PPO」的目标改写成对偏好数据的分类损失，训练更简单稳定。", slide: "s-training" , w: "读它：把奖励模型隐式地消掉，偏好优化的目标如何变成一个简单的分类损失。"},
+  { id: "selfrefine", g: "align", y: 2023, s: "Self-Refine", t: "Self-Refine: Iterative Refinement with Self-Feedback", a: "Madaan et al.", ax: "2303.17651", d: "同一个模型先给自己的输出提反馈、再改稿，多轮迭代提升质量，不需要额外训练。", slide: "s-patterns" , w: "读它：同一模型自我反馈的收益与边界——没有外部信号时，它会改什么、不会改什么。"},
+
+  /* ---------- 推理与慢思考 ---------- */
+  { id: "cot", g: "reason", y: 2022, s: "Chain-of-Thought", t: "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models", a: "Wei et al.", ax: "2201.11903", d: "在提示里给出中间推理步骤；PaLM 540B 在 GSM8K 上从 17.9% 提升到 56.9%（8-shot）。", slide: "s-reasoning" , w: "读它：为什么「先写步骤」有效，以及它在哪些任务上无效——不是万能钥匙。"},
+  { id: "zeroshotcot", g: "reason", y: 2022, s: "Zero-shot CoT", t: "Large Language Models are Zero-Shot Reasoners", a: "Kojima et al.", ax: "2205.11916", d: "只加一句「Let's think step by step」，零样本下也能触发推理链，GSM8K 上大幅超过标准提示。", w: "读它：一句提示词如何改变模型行为，以及它对提示工程的意义。", slide: "s-reasoning" },
+  { id: "selfconsistency", g: "reason", y: 2022, s: "Self-Consistency", t: "Self-Consistency Improves Chain of Thought Reasoning in Language Models", a: "Wang et al.", ax: "2203.11171", d: "对同一提示采样多条推理链，再对答案投票，选出最一致的结论。", slide: "s-reasoning" , w: "读它：多采样 + 投票为什么能提升推理，以及它换来的额外成本。"},
+  { id: "tot", g: "reason", y: 2023, s: "Tree of Thoughts", t: "Tree of Thoughts: Deliberate Problem Solving with Large Language Models", a: "Yao et al.", ax: "2305.10601", d: "把推理组织成树：生成候选、评估状态、回溯；在 24 点游戏上把成功率从 4% 提到 74%。", slide: "s-reasoning" , w: "读它：把 LLM 当评估器、把推理当搜索，链条如何变成一棵可回溯的树。"},
+  { id: "verify", g: "reason", y: 2023, s: "Let's Verify Step by Step", t: "Let's Verify Step by Step", a: "Lightman et al.", ax: "2305.20050", d: "训练过程奖励模型（PRM）给每一步推理打分，在 MATH 上优于只看最终结果的 ORM。", slide: "s-reasoning" , w: "读它：ORM 与 PRM 的差别，以及「过程监督」为什么更适合数学与代码。"},
+  { id: "r1", g: "reason", y: 2025, s: "DeepSeek-R1", t: "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning", a: "DeepSeek-AI", ax: "2501.12948", d: "R1-Zero 只用可验证奖励做大规模 RL（GRPO），模型自发出现长链推理、自我检查与回溯；再把能力蒸馏给小模型。", slide: "s-reasoning" , w: "读它：R1-Zero 的纯 RL 训练、GRPO 的组内比较，以及训练中自发出现的自我检查与回溯。"},
+
+  /* ---------- 推理与系统 ---------- */
+  { id: "flashattention", g: "system", y: 2022, s: "FlashAttention", t: "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness", a: "Dao et al.", ax: "2205.14135", d: "IO 感知的精确注意力：把中间矩阵切块放进 SRAM，减少 HBM 读写，训练与推理都更快。", w: "读它：为什么瓶颈常常是显存带宽而不是算力，以及分块与重计算的思路。", slide: "s-inference" },
+  { id: "pagedattention", g: "system", y: 2023, s: "PagedAttention / vLLM", t: "Efficient Memory Management for Large Language Model Serving with PagedAttention", a: "Kwon et al.", ax: "2309.06180", d: "把 KV Cache 按页管理，像操作系统虚拟内存一样减少碎片，显著提升推理吞吐。", w: "读它：KV Cache 的内存碎片从哪里来，分页如何让连续批处理更高效。", slide: "s-inference" },
+  { id: "specdecode", g: "system", y: 2022, s: "Speculative Decoding", t: "Fast Inference from Transformers via Speculative Decoding", a: "Leviathan et al.", ax: "2211.17192", d: "小模型先草拟多个 token，大模型并行验证；在不改变输出分布的前提下加速解码。", w: "读它：为什么「草稿 + 验证」能省算力，以及接受率是怎么推出来的。", slide: "s-inference" },
+
+  /* ---------- 检索与上下文 ---------- */
+  { id: "rag", g: "retrieval", y: 2020, s: "RAG", t: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", a: "Lewis et al.", ax: "2005.11401", d: "把可微检索器接进生成器，用外部文档做条件；知识密集型任务更强、知识可更新。", slide: "s-rag" , w: "读它：RAG-Sequence 与 RAG-Token 两种生成方式，检索器与生成器如何联合训练。"},
+  { id: "dpr", g: "retrieval", y: 2020, s: "DPR", t: "Dense Passage Retrieval for Open-Domain Question Answering", a: "Karpukhin et al.", ax: "2004.04906", d: "双塔编码器做稠密向量检索，在开放域问答上大幅超过 BM25，成为 RAG 的常用检索器。", slide: "s-rag" , w: "读它：双塔 + 批内负采样，稠密向量检索为什么能替代稀疏检索。"},
+  { id: "lost", g: "retrieval", y: 2023, s: "Lost in the Middle", t: "Lost in the Middle: How Language Models Use Long Contexts", a: "Liu et al.", ax: "2307.03172", d: "长上下文里，开头与结尾的信息最容易被利用，中间部分最容易被忽略；位置设计比长度更关键。", slide: "s-context" , w: "读它：U 形的位置效应，以及「把关键信息放开头或结尾」的实践含义。"},
+  { id: "memgpt", g: "retrieval", y: 2023, s: "MemGPT", t: "MemGPT: Towards LLMs as Operating Systems", a: "Packer et al.", ax: "2310.08560", d: "把上下文窗口当「内存」、外部存储当「磁盘」，由模型自己决定写入、检索与换出。", slide: "s-memory" , w: "读它：主上下文与外部存储的分页机制，函数调用如何管理记忆。"},
+
+  /* ---------- Agent 与工具 ---------- */
+  { id: "react", g: "agent", y: 2022, s: "ReAct", t: "ReAct: Synergizing Reasoning and Acting in Language Models", a: "Yao et al.", ax: "2210.03629", d: "让模型交替生成推理与行动，行动结果作为观察再喂回去；减少幻觉，并能调用工具。", slide: "s-agentlab" , w: "读它：Thought / Action / Observation 的提示格式，以及它在问答与决策任务上的表现。"},
+  { id: "toolformer", g: "agent", y: 2023, s: "Toolformer", t: "Toolformer: Language Models Can Teach Themselves to Use Tools", a: "Schick et al.", ax: "2302.04761", d: "模型自己采样带工具调用的文本，用「调用后损失是否下降」筛出可用样本，再微调自己学会用 API。", slide: "s-anatomy" , w: "读它：自监督构造工具调用数据，以及「调用是否降低损失」的筛选准则。"},
+  { id: "reflexion", g: "agent", y: 2023, s: "Reflexion", t: "Reflexion: Language Agents with Verbal Reinforcement Learning", a: "Shinn et al.", ax: "2303.11366", d: "失败后让模型写一段语言化的反思存入记忆，下一次尝试带着反思改进，不更新权重。", slide: "s-agentlab" , w: "读它：情节记忆与语言化反馈，为什么「反思」能在不更新权重的情况下改进。"},
+  { id: "genagents", g: "agent", y: 2023, s: "Generative Agents", t: "Generative Agents: Interactive Simulacra of Human Behavior", a: "Park et al.", ax: "2304.03442", d: "25 个智能体在小镇上生活：记忆流、反思、计划三层结构，涌现出社交行为。", slide: "s-memory" , w: "读它：记忆流、检索打分、反思与计划，25 个 agent 的小镇如何运转。"},
+  { id: "voyager", g: "agent", y: 2023, s: "Voyager", t: "Voyager: An Open-Ended Embodied Agent with Large Language Models", a: "Wang et al.", ax: "2305.16291", d: "Minecraft 里的终身学习 Agent：自动课程、可复用技能库、迭代提示。", slide: "s-memory" , w: "读它：自动课程、技能库、迭代提示——终身学习 agent 的三个组件。"},
+  { id: "autogen", g: "agent", y: 2023, s: "AutoGen", t: "AutoGen: Enabling Next-Gen LLM Applications via Multi-Agent Conversation", a: "Wu et al.", ax: "2308.08155", d: "把多智能体协作写成可编程的对话：可配置的 Agent 互相发消息、调用工具、由人介入。", slide: "s-memory" , w: "读它：可对话 Agent 与群聊管理，多 Agent 协作如何被写成代码。"},
+  { id: "swebench", g: "agent", y: 2023, s: "SWE-bench", t: "SWE-bench: Can Language Models Resolve Real-World GitHub Issues?", a: "Jimenez et al.", ax: "2310.06770", d: "用真实 GitHub issue 与测试集评测模型能否修复代码库，把「写代码」变成可验证的工程任务。", slide: "s-safety" , w: "读它：真实仓库、真实 issue、真实测试——为什么它比 HumanEval 难得多。"},
+  { id: "coala", g: "agent", y: 2023, s: "CoALA", t: "Cognitive Architectures for Language Agents", a: "Sumers et al.", ax: "2309.02427", d: "把语言 Agent 拆成记忆、决策与动作空间，给「Agent = 模型 + 外围系统」一个概念框架。", slide: "s-anatomy" , w: "读它：记忆（工作/情节/语义/程序）、决策与动作空间的分类，可作为设计 Agent 的检查表。"},
+
+  /* ---------- 安全与评测 ---------- */
+  { id: "injection", g: "safety", y: 2023, s: "Indirect Prompt Injection", t: "Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection", a: "Greshake et al.", ax: "2302.12173", d: "网页、邮件里的隐藏文本可以劫持集成 LLM 的应用——间接提示注入的系统性风险。", slide: "s-safety" , w: "读它：间接注入的攻击面与案例（邮件、网页、文档），以及「数据与指令不分离」的根因。"},
+  { id: "agentbench", g: "safety", y: 2023, s: "AgentBench", t: "AgentBench: Evaluating LLMs as Agents", a: "Liu et al.", ax: "2308.03688", d: "8 个交互环境（操作系统、数据库、网页、游戏等）系统评测 LLM 作为 Agent 的能力。", slide: "s-safety" , w: "读它：8 个交互环境的设计与评测结果，为什么「会聊天」不等于「会行动」。"},
+
+  /* ---------- FRONTIER · 2024–2026 TOP CONFERENCES ---------- */
+  {"id": "agentgymrl", "g": "fr-rl", "y": 2025, "s": "AgentGym-RL", "t": "AgentGym-RL: Training LLM Agents for Long-Horizon Decision Making through Multi-Turn Reinforcement Learning", "a": "Xi et al.", "ax": "2509.08755", "v": "ICLR 2026 Oral", "slide": "s-frontier-learn", "d": "统一的多轮 RL 训练框架：模块化、多环境、支持主流 RL 算法；ScalingInter-RL 从短到长逐步放开交互轮数，让 agent 在 27 个任务上匹配或超过商业模型。", "w": "读它对「长程 rollout 容易塌」的处理：交互预算如何从少到多；再看多环境并行训练与可复现的框架设计。"},
+  {"id": "agentflow", "g": "fr-rl", "y": 2025, "s": "AgentFlow / In-the-Flow", "t": "In-the-Flow Agentic System Optimization for Effective Planning and Tool Use", "a": "Li et al.", "ax": "2510.05592", "v": "ICLR 2026 Oral", "slide": "s-frontier-learn", "d": "把 planner / executor / verifier / generator 四个模块拆开，只在实时多轮循环里训练 planner；Flow-GRPO 把轨迹级的成败广播到每一轮，缓解长程、稀疏的信用分配。", "w": "读「in-the-flow」和离线训练模块的区别、Flow-GRPO 的 credit assignment，以及 7B 模型在搜索等任务上的收益。"},
+  {"id": "swerl", "g": "fr-rl", "y": 2025, "s": "SWE-RL", "t": "SWE-RL: Advancing LLM Reasoning via Reinforcement Learning on Open Software Evolution", "a": "Wei et al.", "ax": "2502.18449", "v": "NeurIPS 2025", "slide": "s-frontier-learn", "d": "拿开源软件的演化史（代码快照、diff、issue、PR）做 RL 训练场，只用轻量规则奖励；Llama3-SWE-RL-70B 在 SWE-bench Verified 上达到 41.0%。", "w": "读它如何从软件演化记录自动构造问题与 ground-truth，以及只在 SWE 数据上做 RL 却带来跨任务泛化的现象。"},
+  {"id": "absolutezero", "g": "fr-rl", "y": 2025, "s": "Absolute Zero", "t": "Absolute Zero: Reinforced Self-play Reasoning with Zero Data", "a": "Zhao et al.", "ax": "2505.03335", "v": "NeurIPS 2025 Spotlight", "slide": "s-frontier-learn", "d": "零外部数据：同一个模型自己提议可学的任务、自己解、用代码执行器验证对错（AZR），让「出题—解题」的课程与能力一起进化。", "w": "读它怎么用 code executor 同时验证任务与答案；self-play 课程可能怎么被钻空子（reward hacking）。"},
+  {"id": "dapo", "g": "fr-rl", "y": 2025, "s": "DAPO", "t": "DAPO: An Open-Source LLM Reinforcement Learning System at Scale", "a": "Yu et al.", "ax": "2503.14476", "v": "NeurIPS 2025", "slide": "s-frontier-learn", "d": "开源的大规模 RL 系统与算法：decoupled clip、dynamic sampling 等四个关键技巧；Qwen2.5-32B base 在 AIME 2024 上拿到 50 分。", "w": "读它列出的四个算法与工程技巧，作为复现 RLVR 的配方；也可以对照 GRPO 的差异。"},
+  {"id": "searchr1", "g": "fr-rl", "y": 2025, "s": "Search-R1", "t": "Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning", "a": "Jin et al.", "ax": "2503.09516", "v": "COLM 2025", "slide": "s-frontier-learn", "d": "让模型在逐步推理中自己生成搜索查询，用多轮检索交互做 RL；只有结果奖励，靠 retrieved-token masking 稳定训练，QA 基准较 RAG 基线提升 41%。", "w": "读它的多轮搜索 rollout 与 token masking 细节，以及学到的查询策略为什么比固定 RAG 流水线更灵活。"},
+  {"id": "scalecua", "g": "fr-rl", "y": 2025, "s": "ScaleCUA", "t": "ScaleCUA: Scaling Open-Source Computer Use Agents with Cross-Platform Data", "a": "Liu et al.", "ax": "2509.15221", "v": "ICLR 2026 Oral", "slide": "s-frontier-learn", "d": "跨 6 个操作系统、3 类任务的计算机使用数据：自动 agent 与人工专家组成的闭环管线；OSWorld-G 60.6%、WebArena-Lite-v2 47.4%。", "w": "读它的数据构成与跨平台 GUI grounding 的数据配方——为什么「数据规模」是 CUA 的关键杠杆。"},
+  {"id": "getlost", "g": "fr-ctx", "y": 2025, "s": "LLMs Get Lost in Multi-Turn", "t": "LLMs Get Lost In Multi-Turn Conversation", "a": "Laban et al.", "ax": "2505.06120", "v": "ICLR 2026 Outstanding", "slide": "s-frontier-memory", "d": "把同一道题改写成 200,000+ 段「未完全指定」的多轮对话：6 个生成任务平均掉 39%；下降主要来自不可靠性，而走错一步通常回不来。", "w": "读它的模拟方法：如何把单轮任务拆成「逐渐补充信息」的多轮；为什么 aptitude 只掉一点，reliability 却崩了。"},
+  {"id": "ace", "g": "fr-ctx", "y": 2025, "s": "Agentic Context Engineering", "t": "Agentic Context Engineering: Evolving Contexts for Self-Improving Language Models", "a": "Zhang et al.", "ax": "2510.04618", "v": "ICLR 2026", "slide": "s-frontier-memory", "d": "把上下文当作会进化的 playbook：Generator 产出、Reflector 反思、Curator 增量整理；用执行反馈代替标注，agent 基准 +10.6%、金融 +8.6%。", "w": "读「brevity bias」与「context collapse」两个诊断，以及为什么只做摘要会把经验越压越少；再看它如何不更新权重也「越用越聪明」。"},
+  {"id": "mem1", "g": "fr-ctx", "y": 2025, "s": "MEM1", "t": "MEM1: Learning to Synergize Memory and Reasoning for Efficient Long-Horizon Agents", "a": "Zhou et al.", "ax": "2506.15841", "v": "ICLR 2026", "slide": "s-frontier-memory", "d": "不追加全部历史：用一个固定大小的内部状态同时承载记忆与推理，端到端 RL 学「留什么、丢什么」；16-objective 多跳 QA 上 7B 较 Qwen2.5-14B-Instruct 性能 3.5×、内存 3.7× 更省。", "w": "读它如何把多轮任务拼成训练场、每一轮怎样维护 constant-size state；对比 full-context prompting 的成本曲线。"},
+  {"id": "memagent", "g": "fr-ctx", "y": 2025, "s": "MemAgent", "t": "MemAgent: Reshaping Long-Context LLM with Multi-Conv RL-based Memory Agent", "a": "Yu et al.", "ax": "2507.02259", "v": "ICLR 2026 Oral", "slide": "s-frontier-memory", "d": "把长文切成段，边读边用覆盖式策略更新记忆；用改写版 DAPO 做独立上下文的多轮 RL。32K 文本上训练，外推到 3.5M QA 性能损失 <5%，512K RULER 达 95%+。", "w": "读「分段阅读 + 覆盖写回」的 memory workflow，以及 multi-conversation RL 怎样避免不同段落之间串上下文。"},
+  {"id": "agentfold", "g": "fr-ctx", "y": 2025, "s": "AgentFold", "t": "AgentFold: Long-Horizon Web Agents with Proactive Context Folding", "a": "Ye et al.", "ax": "2510.24699", "v": "ICLR 2026", "slide": "s-frontier-memory", "d": "把上下文当「可折叠的工作台」：每步可以细粒度压缩，也可以把整段子任务折叠成摘要；只做 SFT，30B-A3B 在 BrowseComp 达 36.2%。", "w": "读 folding 操作如何在「保留细节」和「丢掉噪声」之间选；对照固定摘要式压缩的消融实验。"},
+  {"id": "memoryagentbench", "g": "fr-ctx", "y": 2025, "s": "MemoryAgentBench", "t": "Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions", "a": "Hu et al.", "ax": "2507.05257", "v": "ICLR 2026", "slide": "s-frontier-memory", "d": "把长文本数据集改造成增量多轮形式，系统评测四类记忆能力：准确检索、测试时学习、长程理解、选择性遗忘。", "w": "读四个维度的任务构造；为什么现有的 context / RAG / 外部记忆 agent 都做不到四项全拿。"},
+  {"id": "sweagent", "g": "fr-eval", "y": 2024, "s": "SWE-agent", "t": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering", "a": "Yang et al.", "ax": "2405.15793", "v": "NeurIPS 2024", "slide": "s-frontier-eval", "d": "给代码 Agent 设计专门的 Agent-Computer Interface（ACI）：精简的文件查看、编辑与命令反馈；SWE-bench pass@1 12.5%，当时的 SOTA。", "w": "读「界面设计 = 能力」：同一个模型，换一套 ACI 的 prompt 与反馈格式，成功率会显著变化。"},
+  {"id": "osworld", "g": "fr-eval", "y": 2024, "s": "OSWorld", "t": "OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments", "a": "Xie et al.", "ax": "2404.07972", "v": "NeurIPS 2024 D&B", "slide": "s-frontier-eval", "d": "369 个跨 Ubuntu / Windows / macOS 的真实电脑任务，配可执行评测；当年成功率：人类 72.36%、最佳模型 12.24%。", "w": "读它的任务设置和 execution-based evaluator：GUI 操作、应用知识、多应用协同为什么很难。"},
+  {"id": "taubench", "g": "fr-eval", "y": 2024, "s": "τ-bench", "t": "τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains", "a": "Yao et al.", "ax": "2406.12045", "v": "ICLR 2025", "slide": "s-frontier-eval", "d": "用 LLM 用户模拟器和领域 API 测「工具—Agent—用户」三方对话；提出 pass^k 指标：GPT-4o 成功率 <50%，零售领域 pass^8 <25%。", "w": "读 pass^k 的定义和它与 pass@k 的差别：重复 k 次全部成功的概率，衡量可靠性而不是峰值。"},
+  {"id": "terminalbench", "g": "fr-eval", "y": 2026, "s": "Terminal-Bench", "t": "Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces", "a": "Merrill et al.", "ax": "2601.11868", "v": "ICLR 2026", "slide": "s-frontier-eval", "d": "Terminal-Bench 2.0：89 个终端任务，各有独立环境、人类解法与完整测试；前沿模型和 agent 的得分 <65%。", "w": "读它如何用真实终端工作流 + 可验证测试，把 benchmark 的难度与可复现性同时做上去。"},
+  {"id": "toolathlon", "g": "fr-eval", "y": 2025, "s": "The Tool Decathlon", "t": "The Tool Decathlon: Benchmarking Language Agents for Diverse, Realistic, and Long-Horizon Task Execution", "a": "Li et al.", "ax": "2510.25726", "v": "ICLR 2026", "slide": "s-frontier-eval", "d": "32 个应用、604 个工具（多数基于 MCP）、108 个任务、平均约 20 轮；最佳模型成功率 38.6%，最佳开源 20.1%。", "w": "读它的多应用长程任务设计与 execution-based 验证脚本；这是 MCP 生态下最接近真实工作的评测之一。"},
+  {"id": "hscodecomp", "g": "fr-eval", "y": 2025, "s": "HSCodeComp", "t": "HSCodeComp: A Realistic and Expert-level Benchmark for Hierarchical Rule Application", "a": "Lan et al.", "ax": "2510.19631", "v": "ACL 2026 Best Resource", "slide": "s-frontier-eval", "d": "632 个真实商品 + 专家标注的 10 位 HS 编码：测「在层级规则里多步检索、推理与应用」；最佳 agent 准确率 46.8%，专家 95.0%，test-time scaling 也不涨。", "w": "读它的 hierarchical rule application 任务：规则很长时，为什么多搜几步不一定更好（推理漂移）。"},
+  {"id": "agentasjudge", "g": "fr-eval", "y": 2024, "s": "Agent-as-a-Judge", "t": "Agent-as-a-Judge: Evaluate Agents with Agents", "a": "Zhuge et al.", "ax": "2410.10934", "v": "ICML 2025", "slide": "s-frontier-eval", "d": "把 LLM-as-a-Judge 升级成能查证、会走流程的 Agent-as-a-Judge，评轨迹的中间步骤；在 DevAI（55 个任务、365 条分层需求）上接近人类评审的可靠度。", "w": "读它如何拆解需求并逐条核验中间产物，以及它和只看最终答案的 LLM judge 的差别。"},
+  {"id": "mast", "g": "fr-eval", "y": 2025, "s": "Why Do Multi-Agent LLM Systems Fail?", "t": "Why Do Multi-Agent LLM Systems Fail?", "a": "Cemri et al.", "ax": "2503.13657", "v": "NeurIPS 2025 D&B Spotlight", "slide": "s-frontier-eval", "d": "分析 1,600+ 条多智能体轨迹、7 个框架，提出 MAST 失败分类：14 种失败模式、3 大类，人工标注一致性 κ=0.88。", "w": "把 14 种失败模式当检查表：系统设计、agent 间不对齐、任务验证——做多 Agent 前先看它。"},
+  {"id": "gaia2", "g": "fr-eval", "y": 2026, "s": "Gaia2", "t": "Gaia2: Benchmarking LLM Agents on Dynamic and Asynchronous Environments", "a": "Froger et al.", "ax": "2602.11964", "v": "ICLR 2026 Oral", "slide": "s-frontier-eval", "d": "把 agent 放进会自己变化、异步、有时限、有歧义的环境；write-action verifier 支持逐步验证；GPT-5 high 42% pass@1，开源最佳 Kimi-K2 21%。", "w": "读它的「时间约束 / 动态事件 / 多 agent 协作」场景，以及为什么它能直接用于 RL 的 verifiable reward。"},
+  {"id": "carbench", "g": "fr-eval", "y": 2026, "s": "CAR-bench", "t": "CAR-bench: Evaluating the Consistency and Limit-Awareness of LLM Agents under Real-World Uncertainty", "a": "Kirmayr et al.", "ax": "2601.22027", "v": "ACL 2026 Outstanding", "slide": "s-frontier-eval", "d": "车内助手场景：用户模拟器、领域策略、58 个工具；单设 Hallucination / Disambiguation 任务测「知道自己不会」；前沿推理模型消歧一致通过率 <50%。", "w": "读它如何区分「偶尔成功」和「一致成功」，以及 agent 在缺工具、缺信息时会不会瞎编或违规。"},
+  {"id": "mass", "g": "fr-eval", "y": 2025, "s": "Multi-Agent Design (MASS)", "t": "Multi-Agent Design: Optimizing Agents with Better Prompts and Topologies", "a": "Zhou et al.", "ax": "2502.02533", "v": "ICLR 2026", "slide": "s-frontier-eval", "d": "把多 Agent 的设计空间拆成 prompt 与 topology，用 MASS 做三阶段搜索（block → workflow → global），优化后的系统明显优于多种手工方案。", "w": "读它从「局部 prompt」到「全局拓扑」的优化顺序，以及由此总结出的多 Agent 设计原则。"},
+  {"id": "mcpbench", "g": "fr-eval", "y": 2025, "s": "MCP-Bench", "t": "MCP-Bench: Benchmarking Tool-Using LLM Agents with Complex Real-World Tasks via MCP Servers", "a": "Wang et al.", "ax": "2508.20453", "v": "ICLR 2026", "slide": "s-frontier-eval", "d": "28 个真实 MCP Server、250 个工具：测从模糊指令找工具、多跳规划、跨域组合与参数控制，20 个先进模型仍有明显困难。", "w": "读它的多维度评分（tool-level / trajectory-level / task completion）与多 Server 跨域任务怎么构造。"},
+  {"id": "mcpmark", "g": "fr-eval", "y": 2025, "s": "MCPMark", "t": "MCPMark: A Benchmark for Stress-Testing Realistic and Comprehensive MCP Use", "a": "Wu et al.", "ax": "2509.24002", "v": "ICLR 2026", "slide": "s-frontier-eval", "d": "127 个由专家和 AI 共同创建的 MCP 任务，覆盖完整 CRUD 与深度交互；最佳 gpt-5-medium pass@1 52.56%、pass^4 33.86%，平均 16.2 轮、17.4 次工具调用。", "w": "读它的任务设计：不只是「调一次工具」，而是连贯地增删改查；为什么 pass^4 掉得那么多。"},
+  {"id": "agentdojo", "g": "fr-safety", "y": 2024, "s": "AgentDojo", "t": "AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents", "a": "Debenedetti et al.", "ax": "2406.13352", "v": "NeurIPS 2024 D&B", "slide": "s-frontier-eval", "d": "面向「执行工具、读不可信数据」的 agent：97 个真实任务、629 个安全测试用例，可在其上设计新攻击与防御、做自适应对抗。", "w": "读它的威胁模型和攻击 / 防御评测接口；重点看「任务成功率」与「安全性」如何被同时衡量。"},
+  {"id": "agentharm", "g": "fr-safety", "y": 2024, "s": "AgentHarm", "t": "AgentHarm: A Benchmark for Measuring Harmfulness of LLM Agents", "a": "Andriushchenko et al.", "ax": "2410.09024", "v": "ICLR 2025", "slide": "s-frontier-eval", "d": "110 个明确恶意的多步 agent 任务（扩充后 440 个），覆盖 11 类危害；简单通用 jailbreak 模板就足以让 agent 连贯地完成恶意流程。", "w": "读它如何给「恶意任务」评分：既要拒绝不当请求，也要测被越狱后还能不能完成多步危害。"},
+  {"id": "openagentsafety", "g": "fr-safety", "y": 2025, "s": "OpenAgentSafety", "t": "OpenAgentSafety: A Comprehensive Framework for Evaluating Real-World AI Agent Safety", "a": "Vijayvargiya et al.", "ax": "2507.06134", "v": "ICLR 2026", "slide": "s-frontier-eval", "d": "8 类风险、350+ 多轮 / 多用户任务，覆盖浏览器、代码执行、文件系统、bash、消息平台；5 个模型在 51.2%–72.7% 的高危任务里出现不安全行为。", "w": "读它的 risk taxonomy 和「规则 + LLM judge」混合评估；注意它用的是真实工具而不是模拟。"},
+  {"id": "stwebagentbench", "g": "fr-safety", "y": 2024, "s": "ST-WebAgentBench", "t": "ST-WebAgentBench: A Benchmark for Evaluating Safety and Trustworthiness in Web Agents", "a": "Levy et al.", "ax": "2410.06703", "v": "ICLR 2026", "slide": "s-frontier-eval", "d": "222 个带「安全政策」的网页任务，按 6 个维度打分；提出 Completion under Policy (CuP)：三个开放 SOTA agent 的 CuP 平均不到名义完成率的三分之二。", "w": "读「安全政策」的写法与 CuP / Risk Ratio 的定义——结果好不代表过程对。"},
+  {"id": "mcpsecurity", "g": "fr-safety", "y": 2025, "s": "MCP Security Bench", "t": "MCP Security Bench (MSB): Benchmarking Attacks Against Model Context Protocol in LLM Agents", "a": "Zhang et al.", "ax": "2510.15994", "v": "ICLR 2026", "slide": "s-frontier-eval", "d": "第一条覆盖 MCP 全流程的攻击评测：12 类攻击、10 个领域、405 个工具、2,000 个攻击实例；越强的模型反而越容易中招。", "w": "读它的攻击分类（工具描述注入、名称冲突、越权参数…）和 Net Resilient Performance 这个安全—能力折中指标。"},
+  {"id": "osharm", "g": "fr-safety", "y": 2025, "s": "OS-Harm", "t": "OS-Harm: A Benchmark for Measuring Safety of Computer Use Agents", "a": "Kuntz et al.", "ax": "2506.14866", "v": "NeurIPS 2025 D&B Spotlight", "slide": "s-frontier-eval", "d": "建在 OSWorld 上：150 个任务，测三类伤害——用户故意滥用、prompt injection、模型自身误行为。", "w": "读它如何给 GUI 轨迹自动判「安全 / 不安全」（judge 与人类 F1 0.76 / 0.79），以及模型最容易在哪种场景越界。"},
+  {"id": "skillsbench", "g": "fr-eval", "y": 2026, "s": "SkillsBench", "t": "SkillsBench: Benchmarking How Well Agent Skills Work Across Diverse Tasks", "a": "Li et al.", "ax": "2602.12670", "v": "NeurIPS 2026", "slide": "s-frontier-eval", "d": "87 个跨 8 个领域的任务 + 精选 Skills + 确定性验证器；18 组模型-框架配置的配对评测显示，Skills 把平均通过率从 33.9% 提到 50.5%（+16.6pp），而聚焦的小 Skills 包优于大而全。", "w": "读它的 paired evaluation（同一模型有无 Skills）设计：为什么 Skills 不是越多越好；以及小模型 + Skills 能追到多大模型。"}
+];
+const PAPER_GROUPS = [['model','模型与预训练'],['align','对齐与偏好'],['reason','推理'],['system','系统'],['retrieval','检索'],['agent','代理与工具'],['safety','安全'],['fr-rl','前沿 · 行动'],['fr-ctx','前沿 · 记忆'],['fr-eval','前沿 · 评测'],['fr-safety','前沿 · 安全']];
+
+
+function label(i){
+  const raw = SLIDES[i].where || '';
+  const tag = raw.replace(/^\d+\s*·\s*/, '');
+  return String(i).padStart(2,'0') + '  ·  ' + tag;
+}
+function esc(s){
+  return String(s ?? '').replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
+}
+function nucleus(probs, p){
+  if(p >= 0.999) return {shown: probs.slice(), keep: new Set(probs.map((_,i)=>i))};
+  const idx = probs.map((v,i)=>i).sort((a,b)=>probs[b]-probs[a]);
+  const keep = new Set();
+  let cum = 0;
+  for(const i of idx){
+    keep.add(i);
+    cum += probs[i];
+    if(cum >= p) break;
+  }
+  const raw = probs.map((v,i)=> keep.has(i) ? v : 0);
+  const sum = raw.reduce((a,b)=>a+b,0) || 1;
+  return {shown: raw.map(v=>v/sum), keep};
+}
+function rowsOf(items){
+  return `<div class="figure steps">${items.map(([n,h,p])=>`<div class="step"><div class="n">${n}</div><div><h2>${h}</h2><p>${p}</p></div></div>`).join('')}</div>`;
+}
+function embedSlide(){
+  const rows = [
+    ['01','查表','每个整数对应训练出来的一串数。意思在这里变成可以计算的坐标。'],
+    ['02','近邻','意思相近的东西，向量夹角更小。常用余弦相似度，比的是方向，不是长度。'],
+    ['03','不只给词','整句和文档可以另有嵌入模型，用来检索。图像、声音也能投进同一套空间。']
+  ];
+  return rowsOf(rows) ;
+}
+function heads(){
+  const cols = [
+    ['句法','谁修饰谁'],
+    ['指代','它指的是前面哪个词'],
+    ['位置','远近本身也是一种关系'],
+    ['邻近','挨着的词先对上']
+  ];
+  return `<div class="figure post">${cols.map(([h,p],i)=>`<article><div class="n">0${i+1}</div><h2>${h}</h2><p>${p}</p><em>各自一套 Q、K、V</em></article>`).join('')}</div>`;
+}
+function caps(){
+  return rowsOf([
+    ['01','上下文学习','不改权重。一句指令是零样本，几个做好的例子是少样本。GPT-3 把这件事做明显了。'],
+    ['02','指令遵循','监督微调和偏好训练之后，它按要求的格式和任务做，而不只是把句子接完。'],
+    ['03','知识与问答','事实大多压在参数里，所以会过时，也会编。要新的、要可核对的，就去检索。'],
+    ['04','代码和变换','写代码、改写、翻译、摘要，仍是下一个词，换的是这一次的上下文。代码还能用测试当奖励。'],
+    ['05','结构化输出','要接工具，就不能只给一段散文。JSON Schema 把参数约束成能校验的形状。'],
+    ['06','更长、更多模态','长上下文仍是窗口，不是数据库。图像和声音要先变成能投进同一空间的向量。']
+  ]);
+}
+function think(){
+  return rowsOf([
+    ['01','思维链','先把中间步骤写出来，再给答案。难的题上，这条弯路经常比直接答更准。'],
+    ['02','推理模型','用强化学习把长思考练进模型：拆开、试、检查、回头。o1、DeepSeek-R1 这条线，就是把慢思考做成默认。'],
+    ['03','测试时计算','回答的时候再花钱：想更久，多采样后投票，或者用验证器搜索。'],
+    ['04','不要每题都想','容易的题上，长思考是延迟和费用。预算要按题来，不是一律拉满。']
+  ]);
+}
+function moe(){
+  return rowsOf([
+    ['01','许多专家','一层里不再只有一个前馈网络，而是很多个。'],
+    ['02','路由器','每个 token 只送给其中少数几个，常见是一个或两个。'],
+    ['03','算得少，装得多','总参数可以很大，这一步真正算的参数少。推理计算接近更小的稠密模型。'],
+    ['04','代价还在','所有专家都要放进显存。路由不匀，有的专家会被挤爆。多卡之间还要通信。']
+  ]);
+}
+function cheap(){
+  return rowsOf([
+    ['01','量化','权重用更少的比特存放：FP16 / BF16，再到 FP8、INT8、INT4。更省显存，质量会掉一点。'],
+    ['02','蒸馏','让小模型去学大模型的输出，或者学它写出的思考过程。'],
+    ['03','推测解码','小模型先起草几个词，大模型一次确认。对的就收下，不对就退回。'],
+    ['04','服务','连续批处理让请求在每一步进出。常见引擎有 vLLM、TensorRT-LLM、SGLang。']
+  ]);
+}
+function budget(){
+  return rowsOf([
+    ['01','窗口是工作记忆','系统提示、工具说明、历史、检索来的段落、新词，都在抢同一段长度。'],
+    ['02','塞进去不等于被用到','越长，越容易漏掉中间。这件事有论文直接叫做 Lost in the Middle。'],
+    ['03','上下文会腐','token 一多，就更慢、更贵，也更容易忘。这就是 Context Rot。'],
+    ['04','要会删','将近满的对话压成摘要再继续；清掉过期的工具输出；把进度写进文件，下次再读。']
+  ]);
+}
+function adapt(){
+  return rowsOf([
+    ['01','只改提示','不改权重。最便宜，也最先该试。'],
+    ['02','全量微调','所有权重都更新。贵，也容易把原来的能力改坏。'],
+    ['03','LoRA / QLoRA','原权重冻住，只训练一小块低秩增量。QLoRA 先把基座量化，再用更少的显存微调。'],
+    ['04','多种模态','图像切成小块，声音切成帧，编码后投进语言模型的向量空间。有的模型共用一个主干，有的仍是外挂编码器。']
+  ]);
+}
+function fail(){
+  return rowsOf([
+    ['01','超时','工具没在时限内回来。运行时重试，并把失败写进观察，不能假装成功。'],
+    ['02','参数错了','缺字段或类型不对，调用就停。错误退回模型，让它改，而不是硬跑。'],
+    ['03','最大步数','不设上限，它会一直写下一步。到点就停，并说明停在哪里。'],
+    ['04','先问人','发信、付款、删除，做了就收不回。这类动作先让人确认。'],
+    ['05','幂等','同一次调用重放，不应该把事情再做一遍。失败后续上，而不是从头再副作用一次。']
+  ]);
+}
+function patterns(){
+  return rowsOf([
+    ['01','提示链','路径写死。上一步的输出是下一步的输入，门没过就退回或停止。'],
+    ['02','路由','先分类，再送进不同的固定流程。账单和退款不该走同一条。'],
+    ['03','并行','几路同时做，再汇总。彼此不依赖时才划算。'],
+    ['04','编排者—工人','领导模型临时拆任务、分给工人、再收拢。路径不是事先写死的。'],
+    ['05','评估—优化','生成，再按标准挑刺，然后改。没有外部反馈时，自己评自己不太可靠。'],
+    ['06','自主代理','模型自己决定下一步，直到目标达到或被停。最灵活，也最贵、最容易漂。']
+  ]);
+}
+function ask(){
+  return rowsOf([
+    ['Q1','一次调用加检索够不够','不需要多步、也不需要临时决定调哪个工具。够，就做提示或 RAG。'],
+    ['Q2','路径能不能事先画出来','步骤固定，就做工作流：链、路由、并行、评估。'],
+    ['Q3','要不要边做边看','下一步取决于上一步的观察，才值得进代理循环。'],
+    ['Q4','拆开跑，值不值那些 token','子任务清楚、结果能汇总、预算够，再用编排者和子代理。否则一个代理加护栏就够。']
+  ]);
+}
+function mcp(){
+  return rowsOf([
+    ['01','解决的是插头','不是让模型更聪明，是让应用和工具有统一接法。常被比作 AI 的 USB-C。'],
+    ['02','谁连谁','应用作为宿主，里面的客户端去连服务器。消息用 JSON-RPC。'],
+    ['03','服务器露出三样','工具是可调用的函数，资源是可读取的数据，提示是可复用的模板。'],
+    ['04','和 A2A 分开','MCP 管模型和工具、数据。A2A 管代理和另一个代理：互相发现能力，再对话。']
+  ]);
+}
+function memory(){
+  return rowsOf([
+    ['01','调用之间是无状态的','这一次没放进窗口的东西，它现在就看不见。'],
+    ['02','短期','当前对话、工具结果、草稿纸和待办，都还在这次上下文里。'],
+    ['03','长期','文件、数据库、向量库存在模型外面。用到时再取回来。'],
+    ['04','子代理是隔离','把一个窗口切成几份，用来隔开上下文，不是自动更聪明。隔离有用，对齐和 token 都要另付。']
+  ]);
+}
+function plan(){
+  return rowsOf([
+    ['01','先拆','把目标拆成子任务，排好顺序。观察一变，计划就改。'],
+    ['02','再挑刺','生成，批评，修改，重复。批评最好来自测试、编译器、检索，而不是模型自己说自己好。'],
+    ['03','走错要能回来','多轮里走错一步，模型常常不会自己修好。所以要有外部信号，也要允许重规划。']
+  ]);
+}
+function multi(){
+  return rowsOf([
+    ['01','工作流','代码规定路径。模型只负责每一段里的那次预测。'],
+    ['02','代理','模型自己决定下一步和用哪个工具。'],
+    ['03','几种协作','编排者分活，移交给专家，按流水线传递，或者让几个回答互相挑刺。'],
+    ['04','先算账','并行和分工能帮上忙，但 token 会多很多，还会出现对不齐。一个强代理先试。']
+  ]);
+}
+function skill(){
+  return rowsOf([
+    ['01','技能是一份说明书','一个目录里放 SKILL.md，还可以带脚本和模板。需要时才读，不是每次都塞进提示。'],
+    ['02','渐进加载','启动时只看名字和简介。相关了再读全文，最后才加载脚本和文件。'],
+    ['03','电脑操作','模型看截图，或者看页面的可访问性结构，再输出点击、输入、滚动。'],
+    ['04','编码代理','改代码、跑测试、看报错、再改。接口要让它容易看出自己改坏了没有。']
+  ]);
+}
+function guard(){
+  return rowsOf([
+    ['01','提示注入','它分不清数据和指令。网页、邮件、文档里的字，也可以在对它下命令。'],
+    ['02','致命三角','私有数据、不可信内容、对外发送，三样凑齐就危险。'],
+    ['03','护栏放在外面','工具允许列表、最小权限、沙箱、花费上限。不可逆的一步要人点头。'],
+    ['04','评测看轨迹','不只看最后一句像不像。看任务完成没有、工具选对没有、连续做成功的 pass^k、成本和时延。']
+  ]);
+}
+function eras(){
+  return rowsOf([
+    ['2022','对话','ChatGPT 把模型带到大众面前。RLHF 让它更听话。提示、少样本、思维链开始被广泛用。'],
+    ['2023','连接','检索和工具调用进入产品。模型开始能查、能算，而不只是聊。'],
+    ['2024','多模态与代理','图像、声音接进来。代理循环从演示变成可以试的系统。'],
+    ['2025','协议','深度代理变多。MCP、A2A、技能说明这些接口开始要统一。'],
+    ['2026','整辆车','重点从模型本身，转到运行时：状态、权限、评测、互操作。']
+  ]);
+}
+function front(){
+  return rowsOf([
+    ['01','可验证奖励','RLVR 用对错和测试当奖励。GRPO 在一组回答里比相对好坏。奖励从人的偏好，走到能自动判定的对错。'],
+    ['02','学会行动','AgentGym-RL、SWE-RL、AgentFlow、Absolute Zero、DAPO 把训练放进多轮和工具。奖励更稀，哪一步该记功也更难分。'],
+    ['03','记什么、何时忘','ACE、MEM1、MemAgent、AgentFold 补的是上下文：窗口再长，也要决定留下什么、何时丢掉。'],
+    ['04','评测换地方','Laban 等人（ICLR 2026）把同一题拆成多轮，六个生成任务平均下降约 39%，走错一步通常回不来。SWE-bench 看的是改完测试过不过，不再只看 MMLU 这种静态题。']
+  ]);
+}
+const PROJECTS = [
+  ['01','小型 N-gram 与词向量','在小语料上做计数模型和 Skip-gram。验收是能写出条件概率，并看出相近的词。'],
+  ['02','最小 GPT','用 PyTorch 从零写一个只解码的 Transformer（一个 Mini-GPT），训练到能接龙。验收是因果掩码、残差和采样都对。'],
+  ['03','LoRA 微调','拿一个开源小模型做指令微调，比较冻住大部分权重前后的损失和效果。'],
+  ['04','推理实验','改上下文长度、开关缓存、量化和批大小。验收是能分开预填和解码的耗时与显存。'],
+  ['05','带评测的检索','从切块、混合检索、重排到引用回答，并留一套独立题目。看召回和忠实度，不看它说得顺不顺。'],
+  ['06','可靠的工具代理','做一件有外部副作用的多步事：超时、重试、幂等、人工确认、留下记录。用完成率和恢复率来评。']
+];
+function projects(){ return rowsOf(PROJECTS); }
+function gloss(){
+  const cats = ['全部', ...new Set(GLOSSARY.map(g => g.cat))];
+  const q = esc(S.gq || '');
+  const chips = cats.map(c => `<button type="button" data-gcat="${esc(c)}" class="${(S.gcat||'全部')===c?'on':''}">${esc(c)}</button>`).join('');
+  return `<div class="gbox"><div class="gtools"><input id="gq" type="text" value="${q}" placeholder="搜索术语" aria-label="搜索术语"><span class="where" id="gcount"></span>${chips}</div><div class="glist" id="glist"></div></div>`;
+}
+function paintGloss(){
+  const q = (S.gq || '').trim().toLowerCase();
+  const cat = S.gcat || '全部';
+  const items = GLOSSARY.filter(g => (cat==='全部' || g.cat===cat) && (!q || (g.name+' '+g.en+' '+g.def).toLowerCase().includes(q)));
+  const box = document.getElementById('glist');
+  if(!box) return;
+  box.innerHTML = items.map(g => `<div class="gitem"><b>${esc(g.name)}</b><i>${esc(g.en)}</i><span>${esc(g.def)}</span></div>`).join('') || '<p class="quiet">没有匹配的词。</p>';
+  const n = document.getElementById('gcount');
+  if(n) n.textContent = items.length + ' / ' + GLOSSARY.length;
+}
+function papers(){
+  const groups = [['all','全部'], ...PAPER_GROUPS];
+  const chips = groups.map(([id,name]) => `<button type="button" data-pg="${id}" class="${S.pg===id?'on':''}">${name}</button>`).join('');
+  const list = PAPERS.map((p,i) => ({p,i})).filter(x => S.pg==='all' || x.p.g===S.pg);
+  if(!list.some(x => x.i===S.pi)) S.pi = list[0] ? list[0].i : 0;
+  const cur = PAPERS[S.pi];
+  const buttons = list.map(({p,i}) => `<button type="button" data-pi="${i}" class="${i===S.pi?'on':''}"><small>${p.y} · ${esc(p.a)}</small><b>${esc(p.s)}</b></button>`).join('');
+  const ax = cur.ax ? `<p class="quiet">arXiv ${esc(cur.ax)}</p>` : '';
+  return `<div class="gbox"><div class="gtools">${chips}<span class="where">${PAPERS.length} 篇</span></div><div class="paperfig"><div class="plist">${buttons}</div><div class="preadbox"><p class="eye">${cur.y}</p><h2>${esc(cur.t)}</h2><p class="quiet">${esc(cur.a)}</p>${ax}<p class="pread">${esc(cur.d)}</p><p class="pread">${esc(cur.w||'')}</p></div></div></div>`;
+}
+
+const CHAPTERS = [
+  [2,'模型','下一个词、分词、嵌入、注意力'],
+  [10,'训练','损失、后训练、慢思考'],
+  [14,'生成','缓存、专家、更省'],
+  [17,'边界','幻觉、预算、检索'],
+  [21,'系统','工具、编排、协议、护栏'],
+  [34,'附录','路线、论文、术语、练习']
+];
+const SLIDES = [
+  {name:'封面', where:'整条路径', bare:1, spot:'#1b1814'},
+  {name:'三句', where:'先记住', title:'如果只留<em>三句</em>', lead:'后面每一页，都是把这三句拆到能指给别人看。', spot:'#1d4ed8'},
+  {name:'预测', where:'模型在做什么', title:'它在猜<em>下一个词</em>', lead:'已经写出来的词是条件。它交出的是下一个词的分布，不是档案柜里的一条记录。', spot:'#1d4ed8'},
+  {name:'分词', where:'表示', title:'文字先变成<em>整数</em>', lead:'这里按词切开，是为了把查表看清楚。真模型多用 BPE 这类子词：常见词一块，罕见词拆开，空格也常常算在块里。', spot:'#1d4ed8'},
+  {name:'嵌入', where:'表示', title:'意思变成<em>坐标</em>', lead:'整数还不是意思。查表之后才是向量。上一页的 8 维是示意，真模型的宽度从不到一千到一万六千都有。', spot:'#1d4ed8'},
+  {name:'位置', where:'顺序', title:'同一袋词，<em>顺序不同</em>', lead:'自注意力本身不分前后。早期把位置向量加在嵌入上。现在常见的是 RoPE：把相对距离写进查询和键的旋转里。', spot:'#1d4ed8'},
+  {name:'一层', where:'结构', title:'一层里主要是<em>两件事</em>', lead:'今天的对话模型大多是只解码的 Transformer：很多层结构相同、权重不同。常见是先归一化（LayerNorm 或 RMSNorm），再做注意力或前馈，然后加回残差。', spot:'#1d4ed8'},
+  {name:'注意力', where:'这一行在看谁', title:'当前这个词<em>在看谁</em>', lead:'点一个词。它只能看自己和左边。示意分数是越靠近自己越大，未来直接抹掉，再按行归一化。真实计算是 softmax(QKᵀ / √d) 再乘 V。', spot:'#1d4ed8'},
+  {name:'多头', where:'并行的关系', title:'不是只看<em>一种关系</em>', lead:'很多头同时做注意力，每头有自己的查询、键和值。有的头更像在看句法，有的在看指代。最后拼起来再投影。', spot:'#1d4ed8'},
+  {name:'温度', where:'采样', title:'越热，分布<em>越平</em>', lead:'先把分数除以温度，再做 softmax。top-p 从高到低累加，超过阈值就把尾巴丢掉，剩下的再归一化。下面是一组固定的示意分数。', spot:'#8a5a12'},
+  {name:'损失', where:'训练', title:'损失就是<em>−ln p</em>', lead:'训练看的是真实的下一个词。它的概率越接近 1，这个数越接近 0。', spot:'#c2410c'},
+  {name:'后训练', where:'会接龙之后', title:'会接龙，还不<em>会听话</em>', lead:'预训练只把下一个词预测得更好。后面几步才分开：会按示范做、会按偏好挑、会用可检查的奖励学习。', spot:'#8a5a12'},
+  {name:'能力', where:'同一套权重', title:'换提示，就换<em>任务</em>', lead:'预测下一个词练出来的模型，经过指令和偏好训练之后，可以被提示引向很多不同的事。权重可以不动。', spot:'#1d4ed8'},
+  {name:'慢思考', where:'测试时', title:'回答之前，先<em>多想几步</em>', lead:'思维链是把中间步骤也生成出来。推理模型把这件事练进参数。测试时还可以再加计算。', spot:'#8a5a12'},
+  {name:'缓存', where:'解码', title:'前缀不必<em>再算一遍</em>', lead:'预填 Prefill 把整段提示并行看完，偏计算。解码 Decode 一个词一个词吐，偏带宽。缓存记下 Key 和 Value。GQA、MQA 让更多查询头共用更少的 KV 头，缓存变窄。', spot:'#0f766e'},
+  {name:'专家', where:'稀疏', title:'每次只算<em>一小部分</em>', lead:'混合专家把前馈网络换成很多个。路由器决定这个 token 进哪几个。参数总量和这次算的量从此可以分开。', spot:'#0f766e'},
+  {name:'更省', where:'部署', title:'同样的模型，<em>更少的比特</em>', lead:'量化、蒸馏、推测解码和服务端批处理，解决的是能不能把已经训好的模型跑起来。', spot:'#0f766e'},
+  {name:'边界', where:'不要记错', title:'会接龙，仍是<em>缸中之脑</em>', lead:'流畅可以来自「像真的」，也可以来自训练时猜比承认不知道更讨好。代理还会把一步的错带到下一步。', spot:'#c2410c'},
+  {name:'预算', where:'上下文', title:'窗口不是<em>仓库</em>', lead:'模型这一次能看见的，只有窗口里的字。越多不一定越好。', spot:'#c2410c'},
+  {name:'检索', where:'开卷', title:'先查到，再<em>开口</em>', lead:'权重里没有的，可以先找来，放进这一次的上下文，然后再预测下一个词。', spot:'#0f766e'},
+  {name:'适配', where:'改行为', title:'先改提示，<em>再改权重</em>', lead:'三种做法成本差很多：提示、全量微调、低秩增量。多模态是把图像和声音也变成能投进这套空间的向量。', spot:'#8a5a12'},
+  {name:'工具', where:'调用', title:'模型只<em>写下调用</em>', lead:'ReAct 是想一步、做一步、看一步。模型只写出结构化调用，运行时才执行。参数还可以被约束成 JSON Schema。', spot:'#1d4ed8'},
+  {name:'失败', where:'运行时', title:'出错了，<em>不能装没事</em>', lead:'超时、参数错、死循环、不可逆动作。这些都不是模型自己能收拾的。', spot:'#c2410c'},
+  {name:'车', where:'系统', title:'模型不是<em>整辆车</em>', lead:'引擎负责写下一步。观察、上下文、控制、动作、状态和校验在外面。这六件合在一起，才是运行时。', spot:'#c2410c'},
+  {name:'编排', where:'谁决定路径', title:'不是越自治<em>越好</em>', lead:'工作流把路径写在代码里。代理让模型自己决定下一步。中间还有四档。', spot:'#8a5a12'},
+  {name:'四问', where:'先别造', title:'先问值不值得<em>绕一圈</em>', lead:'大多数事，一次调用加上检索就够。复杂只在它真的让结果更好时才值得。', spot:'#8a5a12'},
+  {name:'协议', where:'接口', title:'先把插头<em>统一</em>', lead:'MCP 连接模型和工具、数据。A2A 连接代理和代理。技能说明让一种做法可以复用。', spot:'#1d4ed8'},
+  {name:'记忆', where:'窗口外面', title:'关掉对话，<em>它就忘了</em>', lead:'短期记忆就是这次窗口。长期记忆在文件和数据库里，用到再取。', spot:'#0f766e'},
+  {name:'规划', where:'多步', title:'计划写了，<em>还要能改</em>', lead:'拆任务、按观察重排、用外部反馈挑刺。没有新信息的自我表扬，帮助不大。', spot:'#8a5a12'},
+  {name:'多人', where:'协作', title:'多一个模型，<em>不是更神</em>', lead:'分工能并行，也能把上下文隔开。代价是更多 token，和更多对不齐的地方。', spot:'#8a5a12'},
+  {name:'技能', where:'做法', title:'说明书，<em>用到再读</em>', lead:'技能、电脑操作和改代码，都是把模型接到一种具体环境上。环境要让它看得出自己做成了没有。', spot:'#1d4ed8'},
+  {name:'护栏', where:'信任', title:'读到的字，<em>也可能是命令</em>', lead:'提示注入、权限、沙箱、人的确认，和看轨迹的评测，都在模型外面。', spot:'#c2410c'},
+  {name:'五年', where:'2022–2026', title:'从会聊，到<em>会干</em>', lead:'主线没有换：让一次生成，变成在环境里持续把目标做完。', spot:'#8a5a12'},
+  {name:'前沿', where:'2024–2026', title:'没有另起炉灶，<em>在补主线</em>', lead:'奖励从人的偏好走到可验证的对错，再走到有工具的多轮。评测也从一道题的准确率，走到做没做完。', spot:'#8a5a12'},
+  {name:'路线', where:'1948–2026', title:'先有接龙，<em>后有系统</em>', lead:'十二条只保留转折。时间有重叠，不是后者把前者消灭掉。', spot:'#8a5a12'},
+  {name:'未完', where:'走到哪了', title:'这些不会<em>自动变好</em>', lead:'主干还在，缺口也还在。先把一条链路讲清楚，再去读后面的论文和术语。', spot:'#1b1814'},
+  {name:'论文', where:'按主题', title:'每个方法，都能追到<em>一篇论文</em>', lead:'67 篇按主题放在这里。点开看它解决了什么。编号是 arXiv。', spot:'#1b1814'},
+  {name:'术语', where:'放回原位', title:'热词先有<em>一个位置</em>', lead:'118 条，和原稿同一份词表。可以搜，也可以按主题滤。定义跟着这一份讲稿，不另起一套说法。', spot:'#1b1814'},
+  {name:'练习', where:'动手', title:'读完还要<em>做一遍</em>', lead:'六个练习按依赖排。每个只验证一组概念。', spot:'#0f766e'}
+];
+function shell(s, inner){
+  if(s.bare) return inner;
+  const i = SLIDES.indexOf(s);
+  return `<header class="head"><p class="eye">${label(i)}</p><h1>${s.title}</h1><p class="lead">${s.lead}</p></header><div class="body">${inner}</div>`;
+}
+function tracksHtml(id, dim){
+  let out = '';
+  for(let j = 0; j < dim; j++){
+    const v = embed(id, j);
+    const h = (Math.abs(v) / .72 * 50).toFixed(1);
+    const cls = v >= 0 ? 'up' : 'down';
+    const edge = v >= 0 ? 'bottom' : 'top';
+    out += `<div class="trk"><em>${v >= 0 ? '+' : ''}${v.toFixed(1)}</em><div class="well"><div class="zero"></div><i class="${cls}" style="${edge}:50%;height:${h}%"></i></div></div>`;
+  }
+  return out;
+}
+function tempPhrase(shown){
+  let best = 0;
+  shown.forEach((v,i)=>{ if(v > shown[best]) best = i; });
+  return LOGITS[best][0] + ' 最高';
+}
+function cover(){
+  const jumps = CHAPTERS.map(([i,name,desc])=>`<button type="button" class="jump" data-go="${i}"><b>${String(i).padStart(2,'0')}</b><span>${name} · ${desc}</span></button>`).join('');
+  return `<div class="cover"><div class="cover-l"><div><p class="eye">九份草稿，这一份</p><h1><span>把模型</span><span>拆开</span></h1></div><p class="dek">原理、训练、生成、边界和系统都在这 39 页里。术语 118 条、论文 67 篇收在附录，不必再翻另外几份。</p></div><div class="cover-r"><div class="cap">从这里进去</div><div class="list">${jumps}</div></div></div>`;
+}
+function thesis(){
+  const rows = [
+    ['01','它在猜下一个词','交出来的是一个分布，不是档案柜里查到的一条记录。'],
+    ['02','这一次只看窗口里的字','没放进来的事实、工具结果和记忆，它现在就看不见。'],
+    ['03','要持续干活，得在外面装系统','模型负责写下一步。执行、记忆、权限和停机，都不是权重自己完成的。']
+  ];
+  return `<div class="thesis">${rows.map(([n,h,p])=>`<div class="band"><i>${n}</i><div><strong>${h}</strong><em>${p}</em></div></div>`).join('')}</div>`;
+}
+function nextWord(){
+  const probs = tempDist(1);
+  const best = probs.indexOf(Math.max(...probs));
+  const rows = LOGITS.map(([w],i)=>`<div class="drow${i===best?' top':''}"><b>${w}</b><div class="dtrack"><i style="width:${(probs[i]*100).toFixed(1)}%"></i></div><span class="pv">${probs[i].toFixed(3)}</span></div>`).join('');
+  return `<div class="figure splitfig"><div class="dist">${rows}</div><aside><div class="shout">${LOGITS[best][0]}</div><p class="kcap">问的是「法国的首都是」。最高的是 ${LOGITS[best][0]}，但交出来的是整条分布，不是一个被查出的答案。</p></aside></div>`;
+}
+function tokenize(){
+  const chips = TOKENS.map((tk,i)=>`<button type="button" class="chip${i===S.tok?' on':''}" data-tok="${i}">${tk}</button>`).join('');
+  const id = IDS[S.tok];
+  return `<div class="figure tok"><div class="specimen">Large Language Models are amazing.</div><div class="chips">${chips}</div><div class="lookup"><div class="idcol"><div class="kcap">LOOKUP</div><div class="shout">${id}</div><p class="idword">“${TOKENS[S.tok]}”</p><p class="quiet">示意编号，用来把查表看清楚。真词表通常是几万到十几万。BPE 会把罕见词再切开，空格也常常算在块里。</p></div><div class="vec"><div class="vechead"><span id="eidlab">E[${id}] · d = ${S.dim}</span><label>宽度 <span id="dNow">${S.dim}</span><input id="dim" type="range" min="4" max="16" step="4" value="${S.dim}" aria-label="向量宽度"></label></div><div class="tracks" id="tracks">${tracksHtml(id, S.dim)}</div></div></div></div>`;
+}
+function position(){
+  const row = (words)=>`<div class="posrow">${words.map((w,i)=>`<div class="w"><b>${w}</b><i>位置 ${i}</i></div>`).join('')}</div>`;
+  return `<div class="figure pos">${row(['狗','咬','人'])}<p class="posnote">词是同一袋。没有位置，自注意力分不出这两句。早期把位置向量加在嵌入上；现在常见 RoPE，把相对距离写进查询和键的旋转里。</p>${row(['人','咬','狗'])}</div>`;
+}
+function block(){
+  return rowsOf([
+    ['01','先归一化','今天常见 Pre-Norm：先做 RMSNorm 或 LayerNorm，再进子层。Post-Norm 是早年写法，层一深更不好训。'],
+    ['02','注意力','这一层的词在这里交换信息。因果掩码把未来涂掉，解码时不能偷看还没生成的词。'],
+    ['03','前馈','每个位置单独过同一套非线性计算。混合专家换掉的就是这一块，不是注意力。'],
+    ['04','残差','子层的结果加回原来那条流。几十层叠在一起，信号靠这个送下去。']
+  ]);
+}
+function attention(){
+  const q = S.q;
+  const row = attnRow(q);
+  const cols = ATTN.map((w,k)=>{
+    const future = k > q;
+    const bar = future ? '<div class="miss">掩掉</div>' : `<div class="stem" style="height:${Math.max(6, row[k]*100).toFixed(1)}%"><span>${row[k].toFixed(2)}</span></div>`;
+    return `<div class="acol${future?' off':''}"><div class="stemwrap">${bar}</div><button type="button" data-q="${k}" class="${k===q?'on':''}">${w}</button></div>`;
+  }).join('');
+  return `<div class="figure attn"><div class="qside"><p class="eye">当前这个词</p><div class="phrase">${ATTN[q]}</div><p class="kcap">只看自己和左边。点一个词，换一行。真实计算是 softmax(QKᵀ / √d) 再乘 V。这里的高度是按距离做的示意，不是某一层的真实权重。</p></div><div class="plot">${cols}</div></div>`;
+}
+function temperature(){
+  const base = tempDist(S.temp);
+  const nuc = nucleus(base, S.topp);
+  const max = Math.max(...nuc.shown);
+  const rows = LOGITS.map(([w],i)=>{
+    const cut = !nuc.keep.has(i);
+    const v = nuc.shown[i];
+    const top = !cut && v === max;
+    return `<div class="drow${top?' top':''}${cut?' cut':''}"><b>${w}</b><div class="dtrack"><i data-pw style="width:${(v*100).toFixed(1)}%"></i></div><span class="pv" data-pv>${cut ? '—' : v.toFixed(3)}</span></div>`;
+  }).join('');
+  return `<div class="figure splitfig"><div class="dist">${rows}</div><aside><div class="shout" id="tNum">${S.temp.toFixed(2)}</div><p class="kcap">温度。小于 1 更尖，大于 1 更平。</p><input id="temp" type="range" min="0.2" max="2" step="0.05" value="${S.temp}" aria-label="温度"><p class="kcap">top-p <span id="pNum">${S.topp.toFixed(2)}</span>。从高到低累加，超过就丢掉尾巴，剩下的再归一化。</p><input id="topp" type="range" min="0.1" max="1" step="0.05" value="${S.topp}" aria-label="top-p"><p class="phrase" id="tPhrase">${tempPhrase(nuc.shown)}</p></aside></div>`;
+}
+function predict(){
+  const p = S.p, rest = 1-p;
+  const vals = [p, rest*.46, rest*.31, rest*.23];
+  const names = ['Paris','London','Rome','其他'];
+  const loss = -Math.log(Math.max(p, 1e-6));
+  const rows = names.map((n,i)=>`<div class="drow${i===0?' top':''}"><b>${n}</b><div class="dtrack"><i data-pw style="width:${(vals[i]*100).toFixed(1)}%"></i></div><span class="pv" data-pv>${vals[i].toFixed(3)}</span></div>`).join('');
+  return `<div class="figure splitfig"><div class="dist">${rows}</div><aside><div class="shout" id="lossNum">${loss.toFixed(3)}</div><p class="kcap">−ln p。真实的下一个词是 Paris，p = <span id="pNow">${p.toFixed(2)}</span>。越接近 1，损失越接近 0。</p><input id="prob" type="range" min="0.05" max="0.98" step="0.01" value="${p}" aria-label="真实词概率"></aside></div>`;
+}
+function post(){
+  return rowsOf([
+    ['01','预训练','先清洗文本，切成 token，再打包成定长样本。前向给出每个位置的分布，损失是真实下一个词的 −ln p。反向传播算出梯度，AdamW 更新权重，然后把检查点存下来。'],
+    ['02','中训练','对话训练之前，还常用持续预训练、把数据配比退火，以及把上下文拉长。拉长时要让位置编码还能外推，YaRN 就是改 RoPE 的一种做法。'],
+    ['03','监督微调','样本是指令和回答。标签掩码让损失只落在回答上，不问它把提示也预测对。'],
+    ['04','偏好','RLHF 先训练奖励模型，再用 PPO 更新策略，并用 KL 把它拉回参考模型，免得说着说着跑偏。DPO 省掉单独的奖励模型，直接用「选中 / 落选」那一对。'],
+    ['05','可验证','GRPO 对同一题采样一组回答，按组内相对好坏更新。RLVR 的奖励来自对错和单元测试，不是人的打分。']
+  ]);
+}
+function bounds(){
+  const items = [
+    ['流畅 ≠ 真实','像那么回事，可能只是因为训练时猜一个答案，比承认不知道更讨好。'],
+    ['它不知道今天','参数里没有「现在」。日期、股价、刚发生的事，不放进窗口，它就只能编。'],
+    ['塞进去 ≠ 看见','窗口变长，中间的句子更容易被漏掉。Lost in the Middle 说的就是这件事。'],
+    ['没有手，也没有长久记忆','它不能自己发请求，也不能把这次对话带到下次。手和记忆都要装在外面。']
+  ];
+  return `<div class="figure quad">${items.map(([h,p])=>`<article><h2>${h}</h2><p>${p}</p></article>`).join('')}</div>`;
+}
+function cache(){
+  const rows = [0,1,2,3].map(step=>{
+    let cells = '';
+    for(let k=0;k<12;k++){
+      const cls = k < 8+step ? 'cached' : k === 8+step ? 'fresh' : 'old';
+      cells += `<i class="${cls}"></i>`;
+    }
+    return `<div class="kvrow"><span>解码 ${step+1}</span><div class="cells">${cells}</div></div>`;
+  }).join('');
+  return `<div class="figure kv"><div class="kvL"><h2>青的留下，只亮新的一格</h2>${rows}</div><div class="kvR"><p class="kcap">提示 8 个词，再解码 4 步。不缓存，四步要重看 9+10+11+12。</p><div class="shout">90%</div><p class="kcap">新算的是 4，不是 42。GQA、MQA 让更多查询头共用更少的 KV 头，这条缓存更窄。FlashAttention 改的是怎么算这步，不改「前缀不必重看」。</p></div></div>`;
+}
+function rag(){
+  const steps = [
+    ['01','问句变成向量','和文档用同一套嵌入，比的才是方向。'],
+    ['02','两路一起召回','向量库找意思近的，BM25 找词面重合的。'],
+    ['03','再重排','召回的那一批里，用更准的模型把真正相关的抬上来。'],
+    ['04','放进窗口再预测','检索来的段落只是这一次的上下文。权重并没有因此记住新事实。']
+  ];
+  return `<div class="figure rag"><div class="col"><h2>闭卷</h2><div class="mid"><p>只靠参数里的统计。没见过的、过时的、窗口里没有的，它仍可能写得很顺。</p></div></div><div class="col"><h2>开卷</h2>${steps.map(([n,h,p])=>`<div class="rstep"><b>${n}</b><div><strong>${h}</strong><span>${p}</span></div></div>`).join('')}</div></div>`;
+}
+function tool(){
+  const cur = TOOL[S.step];
+  const rail = TOOL.map((x,i)=>`<button type="button" data-step="${i}" class="${i===S.step?'on':''}"><i>${String(i+1).padStart(2,'0')}</i>${x.k}</button>`).join('');
+  return `<div class="figure tool"><div class="rail">${rail}</div><div class="trace"><p class="eye">${cur.side}</p><h2>${cur.h}</h2><pre>${esc(cur.pre)}</pre><p class="note">${cur.note}</p></div></div>`;
+}
+function car(){
+  const duties = [
+    ['观察','环境要写成它读得懂、也验得了的接口。SWE-agent 的这套接口，在当时的 SWE-bench 上是 12.5%。'],
+    ['上下文','提示、工具、历史和检索抢同一段窗口。满了就压缩，并把进度交到下一窗。'],
+    ['控制','步数、权限、花费。到点就停，并写明停在哪里。'],
+    ['动作','模型只写下调用。真正发请求的是运行时。'],
+    ['状态','对话一关就忘。跨窗口的进度写在外面，不靠它记得。'],
+    ['校验','测试、类型和不变量放在模型外面。一次改坏，后面更难自己回来。']
+  ];
+  return `<div class="figure car"><div class="ineq"><span>模型</span><span class="neq">≠</span><span>系统</span></div><div class="duties n6">${duties.map(([h,p])=>`<div class="duty"><b>${h}</b><span>${p}</span></div>`).join('')}</div></div>`;
+}
+function roadmap(){
+  const i = Math.max(0, Math.min(ROAD.length-1, S.road));
+  const [y,h,p] = ROAD[i];
+  const list = ROAD.map((r,k)=>`<button type="button" data-road="${k}" class="${k===i?'on':''}"><small>${r[0]}</small><b>${r[1]}</b></button>`).join('');
+  const prev = i>0 ? ROAD[i-1][0]+' · '+ROAD[i-1][1] : '从计数开始';
+  const next = i<ROAD.length-1 ? ROAD[i+1][0]+' · '+ROAD[i+1][1] : '主干还在，系统在外面';
+  return `<div class="figure road"><div class="rlist">${list}</div><div class="rstair"><div class="dim">${prev}</div><div class="now"><p class="eye">${y}</p><h2>${h}</h2><p>${p}</p></div><div class="dim">${next}</div></div></div>`;
+}
+function ending(){
+  const order = [
+    ['01','概率语言模型和词表示：N-gram，再到 Word2Vec / GloVe'],
+    ['02','RNN、LSTM，再到 Seq2Seq 与注意力'],
+    ['03','精读 Transformer，写一个最小 GPT'],
+    ['04','看清 GPT、BERT、T5 三条预训练分叉'],
+    ['05','缩放定律，以及 Chinchilla 的数据配比'],
+    ['06','SFT、RLHF / KL、DPO、GRPO / RLVR'],
+    ['07','RoPE、RMSNorm、GQA、MoE、FlashAttention'],
+    ['08','思维链、推理模型、测试时计算'],
+    ['09','混合检索、重排、带引用的回答'],
+    ['10','工具调用、运行时、护栏'],
+    ['11','从外挂编码器到原生多模态'],
+    ['12','用论文和轨迹评测，而不只看榜']
+  ];
+  const gaps = [
+    ['多轮会掉','Laban 等人，ICLR 2026：同一题拆成多轮，六个生成任务平均下降约 39%。走错一步，通常回不来。'],
+    ['主干还没换','Mamba 等状态空间模型、混合架构、扩散语言模型都在试。2026 年解码器仍是主流。'],
+    ['多模态未完成','原生多模态和世界模型是方向，不是已经替换文本模型的默认架构。'],
+    ['不会随参数变好','可靠性、提示注入、评测和数据质量，还是要单独做。参数变大不会自动补上。']
+  ];
+  return `<div class="figure end"><div class="stack dense"><h2>建议就按这个顺序读</h2>${order.map(([n,s])=>`<div class="item"><b>${n} ${s}</b></div>`).join('')}</div><div class="stack"><h2>这些不会自动变好</h2>${gaps.map(([h,s])=>`<div class="item"><b>${h}</b><span>${s}</span></div>`).join('')}</div></div>`;
+}
+
+const VIEWS = [cover, thesis, nextWord, tokenize, embedSlide, position, block, attention, heads, temperature, predict, post, caps, think, cache, moe, cheap, bounds, budget, rag, adapt, tool, fail, car, patterns, ask, mcp, memory, plan, multi, skill, guard, eras, front, roadmap, ending, papers, gloss, projects];
+
+
+const S = {i:0, tok:0, q:2, step:0, road:4, dim:8, p:0.62, temp:0.8, topp:0.9, gcat:'全部', gq:'', pg:'all', pi:0};
+function paintLoss(){
+  const p = S.p, rest = 1-p;
+  const vals = [p, rest*.46, rest*.31, rest*.23];
+  const loss = -Math.log(Math.max(p,1e-6));
+  document.getElementById('lossNum').textContent = loss.toFixed(3);
+  document.getElementById('pNow').textContent = p.toFixed(2);
+  const bars = view.querySelectorAll('[data-pw]');
+  const labs = view.querySelectorAll('[data-pv]');
+  vals.forEach((v,i)=>{ bars[i].style.width=(v*100).toFixed(1)+'%'; labs[i].textContent=v.toFixed(3); });
+  view.querySelectorAll('.drow').forEach((el,i)=>el.classList.toggle('top', i===0));
+}
+function paintTemp(){
+  const base = tempDist(S.temp);
+  const nuc = nucleus(base, S.topp);
+  document.getElementById('tNum').textContent = S.temp.toFixed(2);
+  document.getElementById('pNum').textContent = S.topp.toFixed(2);
+  document.getElementById('tPhrase').textContent = tempPhrase(nuc.shown);
+  const bars = view.querySelectorAll('[data-pw]');
+  const labs = view.querySelectorAll('[data-pv]');
+  const rows = view.querySelectorAll('.drow');
+  nuc.shown.forEach((v,i)=>{
+    const cut = !nuc.keep.has(i);
+    bars[i].style.width = (v*100).toFixed(1)+'%';
+    labs[i].textContent = cut ? '—' : v.toFixed(3);
+    rows[i].classList.toggle('cut', cut);
+    rows[i].classList.toggle('top', !cut && v===Math.max(...nuc.shown));
+  });
+}
+function paintDim(){
+  const id = IDS[S.tok];
+  document.getElementById('dNow').textContent = S.dim;
+  document.getElementById('eidlab').textContent = `E[${id}] · d = ${S.dim}`;
+  document.getElementById('tracks').innerHTML = tracksHtml(id, S.dim);
+}
+function bind(){
+  view.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+  view.querySelectorAll('[data-tok]').forEach(b=>b.onclick=()=>{S.tok=+b.dataset.tok; draw();});
+  view.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{S.q=+b.dataset.q; draw();});
+  view.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{S.step=+b.dataset.step; draw();});
+  view.querySelectorAll('[data-road]').forEach(b=>b.onclick=()=>{S.road=+b.dataset.road; draw();});
+  const dim = document.getElementById('dim');
+  if(dim) dim.oninput=()=>{S.dim=+dim.value; paintDim();};
+  const prob = document.getElementById('prob');
+  if(prob) prob.oninput=()=>{S.p=+prob.value; paintLoss();};
+  const temp = document.getElementById('temp');
+  if(temp) temp.oninput=()=>{S.temp=+temp.value; paintTemp();};
+  const topp = document.getElementById('topp');
+  if(topp) topp.oninput=()=>{S.topp=+topp.value; paintTemp();};
+  view.querySelectorAll('[data-gcat]').forEach(b=>b.onclick=()=>{S.gcat=b.dataset.gcat; view.querySelectorAll('[data-gcat]').forEach(x=>x.classList.toggle('on', x===b)); paintGloss();});
+  const gq = document.getElementById('gq');
+  if(gq) gq.oninput=()=>{S.gq=gq.value; paintGloss();};
+  if(document.getElementById('glist')) paintGloss();
+  view.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>{S.pg=b.dataset.pg; draw();});
+  view.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{S.pi=+b.dataset.pi; draw();});
+}
+function draw(){
+  const s = SLIDES[S.i];
+  view.innerHTML = `<section class="slide on" style="--spot:${s.spot}">${shell(s, VIEWS[S.i]())}</section>`;
+  document.getElementById('where').textContent = label(S.i);
+  document.getElementById('count').textContent = `${String(S.i+1).padStart(2,'0')} / ${String(SLIDES.length).padStart(2,'0')}`;
+  document.getElementById('footName').textContent = s.name;
+  document.getElementById('meter').style.width = `${(S.i+1)/SLIDES.length*100}%`;
+  document.getElementById('prev').disabled = S.i===0;
+  document.getElementById('next').disabled = S.i===SLIDES.length-1;
+  document.title = `把模型拆开 · ${s.name}`;
+  bind();
+}
+function go(i){
+  S.i = Math.max(0, Math.min(SLIDES.length-1, i));
+  document.getElementById('ov').hidden = true;
+  draw();
+}
+function nav(d){ go(S.i+d); }
+document.getElementById('prev').onclick=()=>nav(-1);
+document.getElementById('next').onclick=()=>nav(1);
+document.getElementById('home').onclick=()=>go(0);
+document.getElementById('openOv').onclick=()=>{
+  const ov=document.getElementById('ov');
+  document.getElementById('ovg').innerHTML = SLIDES.map((s,i)=>`<button type="button" data-go="${i}" class="${i===S.i?'on':''}"><b>${String(i).padStart(2,'0')}</b>${s.name} · ${s.title?s.title.replace(/<[^>]+>/g,''):'整条路径'}</button>`).join('');
+  ov.hidden=false;
+  ov.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+};
+document.getElementById('ovx').onclick=()=>{document.getElementById('ov').hidden=true;};
+window.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea')) return;
+  const ov=document.getElementById('ov');
+  if(e.key==='Escape'){ov.hidden=true;return;}
+  if(e.key==='o'||e.key==='O'){document.getElementById('openOv').click();return;}
+  if(e.key==='ArrowRight'){nav(1);e.preventDefault();}
+  if(e.key==='ArrowLeft'){nav(-1);e.preventDefault();}
+  if(e.key==='Home'){go(0);e.preventDefault();}
+  if(e.key==='End'){go(SLIDES.length-1);e.preventDefault();}
+});
+{
+  const params = new URLSearchParams(location.search);
+  if(params.has('p')) S.i = Math.max(0, Math.min(SLIDES.length-1, parseInt(params.get('p'),10)||0));
+}
+draw();
+</script>
+</body>
+</html>
