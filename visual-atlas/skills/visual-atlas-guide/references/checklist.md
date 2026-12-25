@@ -15,7 +15,7 @@ Run through this list before every push. Each item exists because it was missed 
 - [ ] `node skills/visual-atlas-guide/scripts/lint-guide.js guides/<slug>/index.html` → `OK`, 0 failures.
 - [ ] Brand is `<a class="brand" href="../../">` and opens `visual-atlas/index.html` (https://phaethix.github.io/ai-lab/ when served).
 - [ ] `#chapterNav` buttons are `data-scene="0..N-1"` in order and match `SCENES.length`.
-- [ ] Every scene has `key`, `nav`, `eyebrow`, `accent`, `title`, `lead`, `facts` (or empty), `aside`, `duration`.
+- [ ] Every scene has `key`, `nav`, `eyebrow`, `accent`, `title`, `lead`, `facts` (or empty), `aside`, `duration`. `accent` is the scene's one dominant semantic colour (input/compute/reference/error), not part of a decorative rotation.
 - [ ] A scene without controls has **no** `.scene-ui` block (allowed and tested); a scene with controls has exactly one `.scene-ui.hud[data-scene="i"]`.
 - [ ] Each slider has a matching `<output id="outN">` and a `syncHUD()` case; each segmented group has `data-control` and a `syncHUD()` case.
 - [ ] `freezeParams()` snapshots every animated parameter of the scene; `eff*()` returns the frozen value when `manualHold` is true.
@@ -25,13 +25,27 @@ Run through this list before every push. Each item exists because it was missed 
 
 ## C. Visual QA (look at screenshots after the last change)
 
-- [ ] Desktop 1440×900 and laptop 1366×768: composition balanced, stage fills the right side, no empty voids or crowding.
+- [ ] The guide uses **Ivory Press × Cobalt Ink × Vermilion Signals**: warm paper `#F2EEE4`, raised paper `#FBF8EF`, ink `#171A17`, cobalt `#315FDA`, jade `#148D7E`, saffron `#D6A23C` and vermilion `#E55C3D`. No dark dashboard shell remains.
+- [ ] The page reads like an editorial scientific spread: oversized Chinese serif title, dramatic type scale, ruled fact ledger, open formula pull-quote, paper stage plate, registration block and crop marks.
+- [ ] One primary figure owns roughly 55–75% of the stage. Internal regions are open fields, axes, loops, tapes, matrices or vector strips—not one generic panel primitive repeated everywhere.
+- [ ] Semantic colours are stable: cobalt input/query, jade compute/cache/state, saffron reference/target, vermilion output/action/error. Each figure uses ≤ 3 data hues and a legend/pattern where colour alone would be ambiguous.
+- [ ] No dark console, neon/glowing outlines, `backdrop-filter`, coloured shadows, aurora blobs, grain overlays, gradient panels or gradient title text. Any shadow is a crisp hard paper offset on a small ticket, or one neutral shadow on a floating drawer.
+- [ ] The stage uses at most one inset data region; matrices, vectors, loops, timelines, memory tapes and plots each have distinct geometry rather than identical rounded cards.
+- [ ] Every comparison has the required chart grammar: axes/ticks/units for plots, dimensions and value scale for matrices, labeled input/operator/output for flows, and a ticked axis for timelines.
+- [ ] Layout follows an 8 px rhythm; plate/region/control radii are 0–2 px, with at most 4 px on a true floating dialog.
+- [ ] Desktop 1440×900 and laptop 1366×768: one oversized figure dominates, copy aligns with the plate title, and there are no large dead regions or competing focal objects.
 - [ ] Tablet 1024×768: HUD fits, copy column does not collide with the stage.
-- [ ] Phone 375×667 and 390×844: copy flows, stage ≥ ~120 px tall, HUD one row (or wraps cleanly), bottom bar intact.
+- [ ] Phone 375×667 and 390×844: copy flows, the primary figure remains readable, HUD controls and labels remain visible, and no instructional text is replaced by ellipsis. If space is tight, move secondary facts/formula detail to the inspector instead of shrinking type.
 - [ ] Compact 844×390: copy left / stage right, no clipped HUD, facts and aside hidden as designed.
 - [ ] Second states of every toggle/preset (earth ↔ muon, earth ↔ M87*, mode A ↔ B) are checked too, not only the default.
 - [ ] No text label collides with another label, a symbol, a panel border or the HUD; no text is cut at the stage edge.
-- [ ] Canvas font sizes ≥ 9 px; dim labels still readable on the dark panel.
+- [ ] Body copy is ≥ 13 px and every explanatory Canvas/DOM label is ≥ 12 px; primary readouts use tabular numerals and remain distinguishable in grayscale.
+- [ ] Motion is causal: data travels along its path, mask/cache/weight changes occur at the represented step, and there are no blinking status dots, pulsing halos or ambient drifts.
+- [ ] **Aesthetic gate A — 5-second focal object:** name the one primary object/relation from a fresh screenshot in five seconds; a second tied focal panel is a failure.
+- [ ] **Aesthetic gate A2 — dominance:** the shout (number, word or shape) is at least 3× the next mark. Ghost numerals, title bars, page grids and formula cards do not tie with it.
+- [ ] **Aesthetic gate B — textless structure:** temporarily hide/cross out labels; direction, grouping and topology remain recognizable from the drawing alone.
+- [ ] **Aesthetic gate C — grayscale hierarchy:** convert the screenshot to grayscale; the primary figure still wins contrast, active state remains identifiable, and chrome recedes.
+- [ ] **Aesthetic gate D — print-poster test:** mentally crop away browser controls; does the remaining frame look like a designed science-magazine poster/plate? If it still reads as a dashboard, slide or settings screen, recompose rather than recolour.
 - [ ] `METRICS` shows `sw ≤ iw` (no horizontal overflow) at every viewport; console output is `NO_CONSOLE_ERRORS`.
 
 ## D. Interaction QA
@@ -57,6 +71,15 @@ Run through this list before every push. Each item exists because it was missed 
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| Page reads as a generic dashboard or settings screen | dark shell, nested low-contrast cards, uniform node rows and tiny labels create app chrome instead of an editorial figure | switch to the warm-paper Ivory Press shell; give one oversized figure the scene and use open fields, ink rules and spot colour |
+| Every process diagram looks like the same row of rounded cards | one generic panel/pipeline helper is used for matrices, vectors, flows and timelines | choose the grammar first (`matrix`, `vectorStrip`, causal loop, memory tape, `timelineAxis`) and treat panels only as real partitions |
+| Layout is technically clean but feels dead or under art-directed | every region has the same scale, weight and border; there is no title/value/figure hierarchy | create one dramatic scale jump, one large accent field, strong top/bottom rules and generous paper margins; remove boxes before adding decoration |
+| The page is busy and the point does not land | grid, ghost numerals, black title bars, labels and the figure all shout at once | delete page chrome first; leave one number, word or shape at ≥ 3× the next mark; captions stay ≥ 12 px but visually quiet |
+| A figure looks polished but teaches nothing | labels, curves, bars or nodes are present without axes, values, dimensions or a causal path | add the missing input/operator/output, scale/legend and direct annotation; delete decoration that encodes nothing |
+| Mobile screenshot is simultaneously empty and crowded | the stage inherits fixed height while copy, stats, tabs and HUD keep their desktop density | move secondary facts/formula detail to the inspector, simplify annotations, and preserve ≥ 12 px explanatory text and a readable primary figure |
+| Selected states are a pale translucent pill | hover and active styles promote surface fill instead of information state | use a solid ink/semantic block with paper text, or a 3–4 px ink underline plus a strong border |
+| Matrix looks like a decorative tiled grid | cells have invented rounded shapes and no dimensions/value scale | draw a true rectilinear grid with row/column context, sequential/diverging legend and hatch for frozen cells |
+| A grayscale screenshot loses the main point | hue carry all structure or more than three colours compete | keep the primary topology in position/line weight/hatching; reserve semantic colour for the active relation only |
 | Δt′ reads `750.52 μs` instead of `0.75 μs` | mixed km/s with metres (`L₀ = 300 m` fed into a formula using km) | convert once (`L0_KM = 0.3`) or work in SI; assert the displayed string in checks |
 | A moving object walks out of the stage panel | travel time not bounded by panel width | scale length to panel (`Lp = w * 0.48`), clamp travel time, anchor at the emission point |
 | Light flash appears at the wrong end of the train | sign error in front/rear endpoints and wrong anchor | anchor both endpoints at the emission point `xc`; `rear = xc + v·t − halfLen`, `front = xc + v·t + halfLen` |
