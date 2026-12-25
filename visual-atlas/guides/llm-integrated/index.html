@@ -30,14 +30,16 @@
   button{cursor:pointer;background:transparent;border:0;padding:0}
   :focus-visible{outline:2px solid var(--spot);outline-offset:2px}
   .app{height:100%;display:grid;grid-template-rows:48px minmax(0,1fr) 52px;position:relative}
-  .meter{position:absolute;left:0;top:0;height:3px;background:var(--ink);width:0;z-index:6}
-  .top,.bot{display:flex;align-items:center;gap:16px;padding:0 28px;background:var(--bg)}
-  .top{border-bottom:1px solid var(--line)}
-  .bot{border-top:1px solid var(--line)}
-  .brand{font-family:var(--serif);font-size:18px;font-weight:700;letter-spacing:-.02em}
-  .where,.count{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--dim)}
+  .meter{position:absolute;left:0;top:0;height:4px;background:#e23b2f;width:0;z-index:6}
+  .top,.bot{display:flex;align-items:center;gap:16px;padding:0 22px}
+  .top{background:#141210;color:#f4efe6;border-bottom:0}
+  .bot{background:var(--bg);border-top:2px solid #141210}
+  .brand{font-family:var(--serif);font-size:18px;font-weight:700;letter-spacing:-.03em;color:#f4efe6}
+  .brand::before{content:"";display:inline-block;width:8px;height:8px;background:#e23b2f;margin-right:8px;transform:translateY(-1px)}
+  .where,.count{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:#b7ad9e}
   .count{margin-left:auto}
-  .ghost{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--dim);border:1px solid var(--line);height:28px;padding:0 10px}
+  .ghost{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:#f4efe6;border:1px solid #5c564c;height:28px;padding:0 10px}
+  .ghost:hover,.ghost:focus-visible{background:#f4efe6;color:#141210}
   .navbtn{height:34px;min-width:34px;padding:0 12px;border:1px solid var(--ink);background:var(--paper)}
   .navbtn.go{background:var(--ink);color:var(--paper)}
   .navbtn:disabled{opacity:.35;cursor:default}
@@ -49,7 +51,7 @@
   .head{flex:none}
   .eye{margin:0;font-family:var(--mono);font-size:12px;letter-spacing:.14em;font-weight:700;color:var(--spot)}
   h1{margin:2px 0 0;font-family:var(--serif);font-weight:700;font-size:clamp(34px,4vw,52px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
-  h1 em{font-style:normal;background-image:linear-gradient(var(--spot),var(--spot));background-repeat:no-repeat;background-size:100% 3px;background-position:0 92%}
+  h1 em{font-style:normal;background-image:linear-gradient(#e23b2f,#e23b2f);background-repeat:no-repeat;background-size:100% 2px;background-position:0 96%}
   .lead{margin:6px 0 0;max-width:46em;color:var(--muted);font-size:17px;line-height:1.45}
   .body{flex:1;min-height:0;display:flex;flex-direction:column}
   .body>*{flex:1;min-height:0}
@@ -59,20 +61,40 @@
   .phrase{font-family:var(--serif);font-weight:700;font-size:clamp(32px,3.2vw,46px);line-height:1.12;letter-spacing:-.03em;text-wrap:balance}
   input[type=range]{width:100%;accent-color:var(--spot);height:28px}
 
-  .cover{height:100%;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.9fr);gap:36px}
-  .cover-l{display:flex;flex-direction:column;justify-content:space-between;border-right:1px solid var(--rule);padding:8px 32px 8px 0;min-width:0}
-  .cover h1{font-size:clamp(72px,8vw,112px);line-height:.92}
-  .cover h1 span{display:block}
-  .dek{margin:0;font-size:clamp(18px,1.6vw,22px);line-height:1.45;max-width:16em}
-  .cover-r{min-height:0;display:flex;flex-direction:column}
-  .cover-r .cap{flex:none;font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim);padding-bottom:6px}
-  .cover-r .list{flex:1;min-height:0;display:flex;flex-direction:column}
-  .jump{flex:1;display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);text-align:left;padding:0 8px;min-height:0}
-  .jump:last-child{border-bottom:1px solid var(--line)}
-  .jump:hover,.jump:focus-visible{background:var(--ink);color:var(--paper)}
-  .jump b{font-family:var(--mono);font-size:12px;width:28px;color:var(--dim);font-weight:600}
-  .jump:hover b,.jump:focus-visible b{color:var(--paper)}
-  .jump span{font-size:16px}
+  .slide:has(.cover){padding:12px;background:#e7e1d6}
+  .cover{height:100%;min-height:0;display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:12px}
+  .hero{min-width:0;min-height:0;background:#141210;color:#f4efe6;padding:22px 22px 16px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+  .hero-kicker{margin:0;font-family:var(--mono);font-size:12px;letter-spacing:.16em;font-weight:700;color:#e23b2f}
+  .hero h1{margin:12px 0 0;color:#f4efe6;font-size:clamp(64px,6.4vw,92px);line-height:.84;letter-spacing:-.055em}
+  .hero h1 span{display:block}
+  .stand{margin:0;max-width:16em;font-size:17px;line-height:1.45;color:#e6dfd2}
+  .hero-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid #3c3832;padding-top:12px}
+  .hero-foot b{display:block;font-family:var(--serif);font-size:clamp(28px,3vw,40px);line-height:.9;letter-spacing:-.04em}
+  .hero-foot span{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:#b7ad9e}
+  .board{min-width:0;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:12px}
+  .jump{height:100%;min-height:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px 14px 12px;background:#f7f4ee;border:1px solid #141210;border-top:5px solid var(--c,#141210)}
+  .jump .no{font-family:var(--serif);font-weight:700;font-size:clamp(36px,3.6vw,58px);line-height:.8;letter-spacing:-.05em}
+  .jump strong{display:block;margin-top:10px;font-family:var(--serif);font-size:clamp(22px,1.7vw,30px);letter-spacing:-.03em;font-weight:700}
+  .jump em{display:block;margin-top:6px;font-style:normal;font-size:12px;letter-spacing:.06em;color:#6f675c;line-height:1.4}
+  .jump p{margin:10px 0 0;font-size:15px;line-height:1.35}
+  .mark{flex:1 1 auto;align-self:stretch;min-height:84px;margin-top:12px;display:flex}
+  .bars{align-items:stretch;gap:6px}
+  .bars i{flex:1;display:flex;align-items:flex-end}
+  .bars i::before{content:"";width:100%;height:var(--h);background:var(--c)}
+  .formula{align-items:center;font-family:var(--serif);font-weight:700;font-size:clamp(52px,5vw,92px);letter-spacing:-.05em;line-height:.85;color:var(--c)}
+  .tape{align-items:center;gap:5px}
+  .tape i{flex:1;height:52%;background:var(--c)}
+  .tape i.now{height:86%;background:#141210}
+  .oppose{align-items:center;justify-content:space-between;font-family:var(--serif);font-weight:700;font-size:clamp(34px,3vw,60px);letter-spacing:-.04em;line-height:1}
+  .oppose i{font-style:normal;color:var(--c)}
+  .stackm{flex-direction:column;justify-content:flex-end;gap:0}
+  .stackm i{flex:1;display:flex;align-items:flex-end;font-style:normal;border-top:1px solid #d9d0c2;font-size:14px;padding-top:4px}
+  .jump:hover,.jump:focus-visible{background:#141210;color:#f4efe6}
+  .jump:hover em,.jump:focus-visible em{color:#cfc6b8}
+  .jump:hover .bars i::before,.jump:hover .tape i{background:#f4efe6}
+  .jump:hover .tape i.now{background:#e23b2f}
+  .jump:hover .formula,.jump:hover .oppose i{color:#f4efe6}
+  .jump:hover .stackm i{border-color:#5c564c}
 
   .thesis{height:100%;display:grid;grid-template-rows:1fr 1fr 1fr}
   .band{display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px;align-items:center;border-top:1.5px solid var(--rule);padding:8px 8px 8px 0}
@@ -274,10 +296,13 @@
     .slide{padding:12px;overflow:auto;display:none}
     .slide.on{display:block}
     .body{display:block}
-    .cover,.splitfig,.lookup,.attn,.post,.kv,.quad,.rag,.tool,.car,.road,.end,.gbox,.paperfig,.steps{display:block;height:auto}
+    .splitfig,.lookup,.attn,.post,.kv,.quad,.rag,.tool,.car,.road,.end,.gbox,.paperfig,.steps{display:block;height:auto}
+    .cover{display:flex;flex-direction:column;height:auto}
+    .hero{min-height:0}
+    .board{grid-template-columns:1fr 1fr;grid-template-rows:none}
+    .jump{height:auto;min-height:148px}
     .tracks{height:220px}
     .plot{height:240px}
-    .cover-l{border-right:0;border-bottom:1px solid var(--rule);padding:0 0 16px}
     .idcol,.kvL,.splitfig aside,.qside,.tool .rail{border-right:0;border-bottom:1px solid var(--rule)}
     .post{grid-template-columns:1fr 1fr}
     .chips{grid-template-columns:repeat(3,1fr)}
@@ -289,7 +314,17 @@
     h1{font-size:34px}
     .lead{font-size:15px}
     .slide{padding:10px 24px 8px;gap:8px}
+    .slide:has(.cover){padding:8px}
+    .hero{padding:14px}
+    .hero h1{font-size:56px}
+    .stand{font-size:15px}
+    .jump{padding:10px}
+    .jump .no{font-size:32px}
     .shout{font-size:88px}
+  }
+  @media (max-width:520px){
+    .board{grid-template-columns:1fr}
+    .hero-foot b{font-size:28px}
   }
   @media (prefers-reduced-motion:reduce){
     *{scroll-behavior:auto}
@@ -875,8 +910,24 @@ function tempPhrase(shown){
   return LOGITS[best][0] + ' 最高';
 }
 function cover(){
-  const jumps = CHAPTERS.map(([i,name,desc])=>`<button type="button" class="jump" data-go="${i}"><b>${String(i).padStart(2,'0')}</b><span>${name} · ${desc}</span></button>`).join('');
-  return `<div class="cover"><div class="cover-l"><div><p class="eye">九份草稿，这一份</p><h1><span>把模型</span><span>拆开</span></h1></div><p class="dek">原理、训练、生成、边界和系统都在这 39 页里。术语 118 条、论文 67 篇收在附录，不必再翻另外几份。</p></div><div class="cover-r"><div class="cap">从这里进去</div><div class="list">${jumps}</div></div></div>`;
+  const cards = [
+    [2,'02','模型','#1d4ed8','下一个词 · 分词 · 嵌入 · 注意力','从一句话里指出分布。'],
+    [10,'10','训练','#c2410c','损失 · 后训练 · 慢思考','损失就是 −ln p。'],
+    [14,'14','生成','#0f766e','缓存 · 专家 · 更省','前缀不必再算一遍。'],
+    [17,'17','边界','#9a3412','幻觉 · 预算 · 检索','流畅，不等于真。'],
+    [21,'21','系统','#1b1814','工具 · 编排 · 协议 · 护栏','模型只写下调用。'],
+    [34,'34','附录','#8a5a12','路线 · 论文 · 术语 · 练习','118 条术语，67 篇论文。']
+  ];
+  const marks = {
+    2:'<span class="mark bars"><i style="--h:100%"></i><i style="--h:46%"></i><i style="--h:28%"></i><i style="--h:18%"></i><i style="--h:12%"></i></span>',
+    10:'<span class="mark formula">−ln p</span>',
+    14:'<span class="mark tape"><i></i><i></i><i></i><i></i><i></i><i></i><i class="now"></i></span>',
+    17:'<span class="mark oppose"><b>流畅</b><i>≠</i><b>真</b></span>',
+    21:'<span class="mark stackm"><i>观察</i><i>上下文</i><i>动作</i><i>校验</i></span>',
+    34:'<span class="mark stackm"><i>1948–2026</i><i>67 篇论文</i><i>118 条术语</i><i>6 个练习</i></span>'
+  };
+  const board = cards.map(([i,n,name,c,topics,line])=>`<button type="button" class="jump" data-go="${i}" style="--c:${c}"><span class="no">${n}</span><strong>${name}</strong><em>${topics}</em>${marks[i]}<p>${line}</p></button>`).join('');
+  return `<div class="cover"><section class="hero"><div><p class="hero-kicker">九份草稿 · 收成这一份</p><h1><span>把模型</span><span>拆开</span></h1></div><p class="stand">它不查答案。已经写出来的词是条件，交出来的是下一个词的分布。要持续干活，执行、记忆和停机都装在权重外面。</p><div class="hero-foot"><div><b>39</b><span>页</span></div><div><b>118</b><span>术语</span></div><div><b>67</b><span>论文</span></div></div></section><div class="board">${board}</div></div>`;
 }
 function thesis(){
   const rows = [
